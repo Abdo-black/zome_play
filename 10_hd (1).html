@@ -1,0 +1,3459 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>صالة الألعاب أونلاين — 10 ألعاب + مايك HD</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
+    :root {
+      --bg-dark: #0b0f19;
+      --card-bg: #131b2e;
+      --card-border: rgba(148, 163, 184, 0.16);
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, #0b0f19 45%, #070a12 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+    }
+    .glass {
+      background: rgba(19, 27, 46, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--card-border);
+    }
+    .game-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .game-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 14px 32px rgba(0,0,0,0.45);
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+    .chess-frame {
+      background: linear-gradient(145deg, #5c3a21, #3b2312);
+      padding: 10px;
+      border-radius: 18px;
+      box-shadow: 0 22px 45px rgba(0,0,0,0.65), inset 0 1px 1px rgba(255,220,180,0.25);
+      border: 2px solid #7c5233;
+    }
+    .chess-square {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      cursor: pointer;
+      position: relative;
+      transition: filter 0.12s, background-color 0.12s;
+      overflow: hidden;
+    }
+    .chess-square:hover { filter: brightness(1.06); }
+    .chess-light {
+      background: linear-gradient(135deg, #f3e3c6 0%, #e5cda2 100%);
+    }
+    .chess-dark {
+      background: linear-gradient(135deg, #9c6a43 0%, #7d5131 100%);
+    }
+    .chess-selected {
+      box-shadow: inset 0 0 0 3px #facc15, inset 0 0 18px rgba(250,204,21,0.55);
+      background: linear-gradient(135deg, #fef08a 0%, #eab308 100%) !important;
+    }
+    .chess-last {
+      box-shadow: inset 0 0 0 2px rgba(250, 204, 21, 0.75);
+      background: rgba(250, 204, 21, 0.38) !important;
+    }
+    .chess-check {
+      background: radial-gradient(circle, #ef4444 25%, #7f1d1d 100%) !important;
+      animation: pulseCheck 1s infinite alternate;
+    }
+    @keyframes pulseCheck {
+      from { box-shadow: inset 0 0 8px #fca5a5; }
+      to { box-shadow: inset 0 0 22px #fecaca; }
+    }
+    .chess-piece-svg {
+      width: 84%;
+      height: 84%;
+      filter: drop-shadow(0 4px 4px rgba(0,0,0,0.42));
+      transition: transform 0.14s ease;
+      pointer-events: none;
+    }
+    .chess-square:active .chess-piece-svg { transform: scale(0.92); }
+    .chess-coord-row {
+      position: absolute; top: 2px; right: 3px; font-size: 9px; font-weight: 800; opacity: 0.65; pointer-events: none;
+    }
+    .chess-coord-col {
+      position: absolute; bottom: 1px; left: 3px; font-size: 9px; font-weight: 800; opacity: 0.65; pointer-events: none;
+    }
+    .chess-dot::after {
+      content: '';
+      width: 30%;
+      height: 30%;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(16,185,129,0.92) 0%, rgba(5,150,105,0.65) 100%);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+      position: absolute;
+      pointer-events: none;
+    }
+    .chess-capture::after {
+      content: '';
+      width: 86%;
+      height: 86%;
+      border-radius: 9999px;
+      border: 4px solid rgba(239, 68, 68, 0.85);
+      box-shadow: 0 0 10px rgba(239,68,68,0.55);
+      position: absolute;
+      pointer-events: none;
+    }
+    .playing-card {
+      width: clamp(58px, 13.2vw, 88px);
+      height: clamp(86px, 19.5vw, 128px);
+      background: linear-gradient(160deg, #ffffff 0%, #f8f5ee 65%, #efe9dc 100%);
+      color: #0f172a;
+      border-radius: 10px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,255,255,0.9);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 4px 5px;
+      font-weight: 900;
+      user-select: none;
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(.2,.8,.2,1), box-shadow 0.18s ease, border-color 0.18s ease;
+      border: 1.5px solid #d6cbb5;
+      position: relative;
+      overflow: hidden;
+    }
+    .playing-card::before {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border-radius: 7px;
+      border: 1px solid rgba(180, 155, 110, 0.28);
+      pointer-events: none;
+    }
+    .playing-card:hover {
+      transform: translateY(-9px) scale(1.03);
+      box-shadow: 0 14px 24px rgba(0,0,0,0.6), 0 0 0 2px rgba(250,204,21,0.55);
+    }
+    .playing-card.selected {
+      transform: translateY(-12px);
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56,189,248,0.55);
+    }
+    .playing-card.special-sweep {
+      border-color: #f59e0b;
+      box-shadow: 0 6px 16px rgba(245,158,11,0.4), inset 0 0 12px rgba(251,191,36,0.25);
+    }
+    .playing-card.card-back {
+      background:
+        radial-gradient(circle at 50% 50%, #fbbf24 0%, #fbbf24 6%, transparent 7%),
+        repeating-linear-gradient(45deg, #1e3a8a, #1e3a8a 6px, #172554 6px, #172554 12px);
+      border: 2.5px solid #e2e8f0;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.52), inset 0 0 0 3px #1d4ed8, inset 0 0 0 4.5px #fbbf24;
+      cursor: default;
+    }
+    .playing-card.card-back::before { display: none; }
+    .card-pips {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      font-size: clamp(11px, 2.2vw, 15px);
+      line-height: 1;
+      padding: 2px 6px;
+    }
+    .card-court-badge {
+      flex: 1;
+      margin: 2px 7px;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid currentColor;
+      background: radial-gradient(circle at center, rgba(251,191,36,0.18), rgba(0,0,0,0.04));
+      font-size: clamp(1.1rem, 2.8vw, 1.55rem);
+    }
+    .card-red { color: #dc2626; }
+    .card-black { color: #0f172a; }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+      70% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+    .mic-active { animation: pulseRing 1.5s infinite; }
+    @keyframes diceShake {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-18deg) scale(1.1); }
+      50% { transform: rotate(18deg) scale(1.12); }
+      75% { transform: rotate(-12deg) scale(1.06); }
+    }
+    .dice-rolling { animation: diceShake 0.45s ease-in-out; }
+    .toast-enter { animation: slideIn 0.25s ease-out; }
+    @keyframes slideIn { from { transform: translateY(-16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    canvas { touch-action: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+  <!-- Hidden audio element for WebRTC remote voice stream -->
+  <audio id="remoteAudio" autoplay playsinline></audio>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[92vw] max-w-md pointer-events-none"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="glass sticky top-0 z-40 px-3 sm:px-5 py-2.5 border-b border-slate-700/50">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-2 flex-wrap">
+      <div class="flex items-center gap-2.5">
+        <button id="homeBtn" class="flex items-center gap-2 text-white hover:text-sky-400 transition font-extrabold text-base sm:text-lg">
+          <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg text-sm">🎮</span>
+          <span>صالة الألعاب</span>
+        </button>
+        <span id="connBadge" class="text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-600/60 flex items-center gap-1.5">
+          <span id="connDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="connText">وضع محلي</span>
+        </span>
+      </div>
+
+      <!-- Voice & Utility Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="micToggleBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition" title="تشغيل أو كتم المايك">
+          <span id="micIcon">🎤</span>
+          <span id="micLabel" class="hidden sm:inline">المايك مقفول</span>
+          <span id="micLevelWrap" class="hidden w-10 h-2 bg-black/40 rounded-full overflow-hidden border border-white/20">
+            <span id="micLevelBar" class="block h-full w-0 bg-emerald-300 transition-[width] duration-75"></span>
+          </span>
+        </button>
+        <button id="speakerToggleBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-xs sm:text-sm font-bold flex items-center gap-1 transition" title="كتم أو تشغيل صوت صاحبك">
+          <span id="speakerIcon">🔊</span>
+        </button>
+        <button id="sfxToggleBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-xs sm:text-sm font-bold flex items-center gap-1 transition" title="مؤثرات اللعبة الصوتية">
+          <span id="sfxIcon">🔔</span>
+        </button>
+        <button id="openChatBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-xs sm:text-sm font-bold flex items-center gap-1 transition" title="دردشة سريعة">
+          <span>💬</span>
+        </button>
+        <button id="backLobbyBtn" class="hidden px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs sm:text-sm font-bold text-white transition">
+          القائمة
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-5 py-4 sm:py-6">
+
+    <!-- ==================== LOBBY VIEW ==================== -->
+    <section id="lobbyView" class="space-y-6">
+      <!-- Hero + Online Room Panel -->
+      <div class="glass rounded-3xl p-4 sm:p-6 shadow-2xl border border-slate-700/60">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div class="space-y-2 max-w-xl">
+            <h1 class="text-2xl sm:text-4xl font-black tracking-tight bg-gradient-to-l from-sky-300 via-white to-indigo-300 bg-clip-text text-transparent">
+              العب 10 ألعاب (منها ألعاب 3 أشخاص!) بمايك HD!
+            </h1>
+            <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+              شطرنج، لودو، سلم وثعبان، بلياردو، كوتشينة (بصرة)، داما، كونكت 4، وإكس أو — في موقع واحد سريع وخفيف جاهز للرفع على <span class="text-sky-400 font-bold">GitHub Pages</span> بدون سيرفر، بصوت حقيقي مباشر عبر WebRTC.
+            </p>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">✅ أونلاين P2P مجاني</span>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">🎤 مكالمة مايك مباشرة</span>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30">🤖 ضد الكمبيوتر أو نفس الجهاز</span>
+            </div>
+          </div>
+
+          <!-- Room Connection Card -->
+          <div class="bg-slate-900/80 border border-slate-700/80 rounded-2xl p-4 w-full lg:w-96 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-extrabold text-sm sm:text-base text-white">غرفة اللعب أونلاين</h2>
+              <span id="roleBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">غير متصل</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input id="playerNameInput" type="text" maxlength="16" placeholder="اسمك (مثلاً: أحمد)" class="flex-1 bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button id="createRoomBtn" class="bg-gradient-to-l from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-extrabold text-xs sm:text-sm py-2.5 px-3 rounded-xl shadow-lg transition">
+                إنشاء غرفة جديدة
+              </button>
+              <button id="copyRoomBtn" disabled class="bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 font-bold text-xs sm:text-sm py-2.5 px-3 rounded-xl border border-slate-700 transition">
+                نسخ كود الغرفة
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input id="joinCodeInput" type="text" maxlength="10" placeholder="أدخل كود صاحبك (مثال: 4821)" class="flex-1 bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white uppercase tracking-widest placeholder-slate-400 focus:outline-none focus:border-emerald-400 text-center" />
+              <button id="joinRoomBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm py-2 px-4 rounded-xl transition">
+                دخول
+              </button>
+            </div>
+
+            <div id="roomInfoBox" class="hidden rounded-xl bg-sky-950/60 border border-sky-500/30 p-2.5 text-xs space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-sky-200">كود غرفتك:</span>
+                <span id="roomCodeDisplay" class="font-black text-base text-sky-300 tracking-widest">----</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-slate-300">الطرف الآخر:</span>
+                <span id="opponentNameDisplay" class="font-bold text-emerald-300">في انتظار الانضمام...</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="shareWhatsAppBtn" class="py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition">
+                  📲 إرسال واتساب
+                </button>
+                <button id="copyLinkBtn" class="py-1.5 px-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold transition">
+                  🔗 نسخ الرابط
+                </button>
+              </div>
+              <button id="leaveRoomBtn" class="w-full py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/35 text-rose-300 border border-rose-500/30 font-bold transition">
+                مغادرة الغرفة
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode Selector -->
+      <div class="flex items-center justify-between flex-wrap gap-3">
+        <h2 class="text-lg sm:text-xl font-black text-white">اختر اللعبة</h2>
+        <div class="flex items-center bg-slate-900/90 border border-slate-700/70 rounded-xl p-1 gap-1 text-xs sm:text-sm font-bold">
+          <button data-mode="local" class="mode-btn px-3 py-1.5 rounded-lg bg-sky-600 text-white transition">لاعبين نفس الجهاز</button>
+          <button data-mode="bot" class="mode-btn px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition">ضد الكمبيوتر</button>
+          <button data-mode="online" class="mode-btn px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition">أونلاين مع صديق</button>
+        </div>
+      </div>
+
+      <!-- 5 Games Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Chess -->
+        <button data-game="chess" class="game-card glass rounded-3xl p-5 text-right flex flex-col gap-3 border border-slate-700/60 group">
+          <div class="flex items-center justify-between">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500/25 to-orange-600/30 border border-amber-400/40 flex items-center justify-center text-3xl group-hover:scale-105 transition">♟️</div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">ذكاء وتخطيط</span>
+          </div>
+          <div>
+            <h3 class="text-xl font-black text-white">الشطرنج</h3>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1">قوانين كاملة: تبييت، ترقية، كش وكش مات، مع إظهار النقلات المتاحة.</p>
+          </div>
+          <span class="mt-auto text-sky-400 text-sm font-extrabold">ابدأ اللعب ←</span>
+        </button>
+
+        <!-- Ludo -->
+        <button data-game="ludo" class="game-card glass rounded-3xl p-5 text-right flex flex-col gap-3 border border-slate-700/60 group">
+          <div class="flex items-center justify-between">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-500/25 to-red-600/30 border border-rose-400/40 flex items-center justify-center text-3xl group-hover:scale-105 transition">🎲</div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">حظ وتحدي</span>
+          </div>
+          <div>
+            <h3 class="text-xl font-black text-white">لودو (Ludo)</h3>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1">لوحة كلاسيكية ملونة، نرد متحرك، خانات أمان، وطرد قطع الخصم!</p>
+          </div>
+          <span class="mt-auto text-sky-400 text-sm font-extrabold">ابدأ اللعب ←</span>
+        </button>
+
+        <!-- Snakes & Ladders -->
+        <button data-game="snakes" class="game-card glass rounded-3xl p-5 text-right flex flex-col gap-3 border border-slate-700/60 group">
+          <div class="flex items-center justify-between">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500/25 to-teal-600/30 border border-emerald-400/40 flex items-center justify-center text-3xl group-hover:scale-105 transition">🐍</div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">ممتعة وسريعة</span>
+          </div>
+          <div>
+            <h3 class="text-xl font-black text-white">السلم والثعبان</h3>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1">لوحة 1 إلى 100 بسلالم وثعابين واضحة وحركة قفز سلسة للمتسابقين.</p>
+          </div>
+          <span class="mt-auto text-sky-400 text-sm font-extrabold">ابدأ اللعب ←</span>
+        </button>
+
+        <!-- Billiards -->
+        <button data-game="billiards" class="game-card glass rounded-3xl p-5 text-right flex flex-col gap-3 border border-slate-700/60 group">
+          <div class="flex items-center justify-between">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/25 to-blue-600/30 border border-cyan-400/40 flex items-center justify-center text-3xl group-hover:scale-105 transition">🎱</div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">فيزياء واقعية</span>
+          </div>
+          <div>
+            <h3 class="text-xl font-black text-white">بلياردو (8-Ball)</h3>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1">اسحب وصوّب العصا بخط توجيه واضح وقوة ضربة دقيقة لإسقاط الكور.</p>
+          </div>
+          <span class="mt-auto text-sky-400 text-sm font-extrabold">ابدأ اللعب ←</span>
+        </button>
+
+        <!-- Cards (Kotchina / Basra) -->
+        <button data-game="cards" class="game-card glass rounded-3xl p-5 text-right flex flex-col gap-3 border border-slate-700/60 group">
+          <div class="flex items-center justify-between">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-violet-500/25 to-fuchsia-600/30 border border-violet-400/40 flex items-center justify-center text-3xl group-hover:scale-105 transition">🃏</div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30">بصرة مصرية</span>
+          </div>
+          <div>
+            <h3 class="text-xl font-black text-white">كوتشينة (البصرة المصرية)</h3>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1">العب البصرة الأصلية! اجمع نفس الرقم أو المجموع، اكسر بالولد (J) أو 7♦ الكومي، واكسب +10 نقاط مع كل بصرة!</p>
+          </div>
+          <span class="mt-auto text-sky-400 text-sm font-extrabold">ابدأ اللعب ←</span>
+        </button>
+
+        <!-- 6. Checkers (الداما) -->
+        <button data-game="checkers" class="game-card glass rounded-3xl p-5 text-right flex flex-col gap-3 border border-slate-700/60 group">
+          <div class="flex items-center justify-between">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-red-500/25 to-slate-800/70 border border-red-400/40 flex items-center justify-center text-3xl group-hover:scale-105 transition">🔴</div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-red-500/15 text-red-300 border border-red-500/30">جديدة 🔥</span>
+          </div>
+          <div>
+            <h3 class="text-xl font-black text-white">الداما (Checkers)</h3>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1">لوحة خشبية بقطع 3D، أكل متتابع وترقية لملك (King) مع تاج ذهبي.</p>
+          </div>
+          <span class="mt-auto text-sky-400 text-sm font-extrabold">ابدأ اللعب ←</span>
+        </button>
+
+        <!-- 7. Connect 4 (كونكت 4) -->
+        <button data-game="connect4" class="game-card glass rounded-3xl p-5 text-right flex flex-col gap-3 border border-slate-700/60 group">
+          <div class="flex items-center justify-between">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500/25 to-amber-500/25 border border-blue-400/40 flex items-center justify-center text-3xl group-hover:scale-105 transition">🟡</div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30">جديدة 🔥</span>
+          </div>
+          <div>
+            <h3 class="text-xl font-black text-white">كونكت 4 (أربع في صف)</h3>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1">ارمِ الأقراص اللامعة ووصّل 4 قطع أفقياً أو رأسياً أو مائلاً للفوز.</p>
+          </div>
+          <span class="mt-auto text-sky-400 text-sm font-extrabold">ابدأ اللعب ←</span>
+        </button>
+
+        <!-- 8. Tic-Tac-Toe (إكس أو X-O) -->
+        <button data-game="xo" class="game-card glass rounded-3xl p-5 text-right flex flex-col gap-3 border border-slate-700/60 group">
+          <div class="flex items-center justify-between">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-fuchsia-500/25 to-cyan-500/25 border border-fuchsia-400/40 flex items-center justify-center text-3xl group-hover:scale-105 transition">❌</div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/30">جديدة • سريعة ⚡</span>
+          </div>
+          <div>
+            <h3 class="text-xl font-black text-white">إكس أو (X-O) نيون</h3>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1">مباريات سريعة بأشكال X و O نيون مضيئة، عدّاد نقاط، وكمبيوتر ذكي.</p>
+          </div>
+          <span class="mt-auto text-sky-400 text-sm font-extrabold">ابدأ اللعب ←</span>
+        </button>
+
+        <!-- 9. Triple X-O (إكس أو 3 لاعبين) -->
+        <button data-game="xo3" class="game-card glass rounded-3xl p-5 text-right flex flex-col gap-3 border border-amber-500/40 group">
+          <div class="flex items-center justify-between">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/25 via-fuchsia-500/25 to-amber-500/25 border border-amber-400/50 flex items-center justify-center text-3xl group-hover:scale-105 transition">🔺</div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">3 لاعبين 👥</span>
+          </div>
+          <div>
+            <h3 class="text-xl font-black text-white">إكس أو ثلاثي (5×5)</h3>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1">تحدي 3 أشخاص: X سماوي، O وردي، و △ ذهبي! أول من يجمع 3 في صف يفوز.</p>
+          </div>
+          <span class="mt-auto text-sky-400 text-sm font-extrabold">ابدأ اللعب ←</span>
+        </button>
+
+        <!-- 10. 3-Player Race (سباق القمة الثلاثي) -->
+        <button data-game="race3" class="game-card glass rounded-3xl p-5 text-right flex flex-col gap-3 border border-emerald-500/40 group">
+          <div class="flex items-center justify-between">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500/25 to-sky-500/25 border border-emerald-400/50 flex items-center justify-center text-3xl group-hover:scale-105 transition">🚀</div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">3 لاعبين 👥</span>
+          </div>
+          <div>
+            <h3 class="text-xl font-black text-white">سباق الصواريخ (3 لاعبين)</h3>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1">مضمار 3 مسارات بـ بوست سرعة ⚡ وفخاخ 💥 ورميات إضافية 🎲 حتى خط النهاية!</p>
+          </div>
+          <span class="mt-auto text-sky-400 text-sm font-extrabold">ابدأ اللعب ←</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== GAME ARENA VIEW ==================== -->
+    <section id="arenaView" class="hidden space-y-4">
+      <!-- Game Header Status Bar -->
+      <div class="glass rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 border border-slate-700/60">
+        <div class="flex items-center gap-3">
+          <span id="arenaIcon" class="text-2xl">🎮</span>
+          <div>
+            <h2 id="arenaTitle" class="font-black text-base sm:text-lg text-white leading-tight">اللعبة</h2>
+            <p id="arenaSubtitle" class="text-xs text-slate-400 font-semibold">جاهز للبدء</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div id="turnIndicator" class="px-3 py-1.5 rounded-xl bg-slate-800/90 border border-slate-600/60 text-xs sm:text-sm font-extrabold text-sky-300">
+            الدور: اللاعب 1
+          </div>
+          <button id="restartGameBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-xs sm:text-sm font-bold text-white transition">
+            🔄 إعادة
+          </button>
+        </div>
+      </div>
+
+      <!-- ===== 1. CHESS CONTAINER ===== -->
+      <div id="chessPanel" class="hidden flex flex-col lg:flex-row gap-4 items-center lg:items-start justify-center">
+        <div class="chess-frame w-full max-w-[min(94vw,540px)] aspect-square"><div class="w-full h-full rounded-lg overflow-hidden shadow-inner grid grid-cols-8 grid-rows-8" id="chessBoard"></div></div>
+        <div class="glass rounded-2xl p-4 w-full max-w-[min(92vw,320px)] space-y-3 border border-slate-700/60">
+          <div class="flex justify-between items-center text-sm font-bold">
+            <span class="text-amber-200">♔ الأبيض (لاعب 1)</span>
+            <span id="chessStatus" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-sky-300">جارية</span>
+          </div>
+          <div class="text-xs text-slate-300">
+            <div class="text-slate-400 mb-1">قطع الأسود المأسورة:</div>
+            <div id="chessCapWhite" class="min-h-[24px] text-lg tracking-wide"></div>
+          </div>
+          <hr class="border-slate-700/60" />
+          <div class="text-sm font-bold text-slate-200">♚ الأسود (لاعب 2)</div>
+          <div class="text-xs text-slate-300">
+            <div class="text-slate-400 mb-1">قطع الأبيض المأسورة:</div>
+            <div id="chessCapBlack" class="min-h-[24px] text-lg tracking-wide"></div>
+          </div>
+          <div class="text-[11px] text-slate-400 bg-slate-900/60 p-2.5 rounded-xl leading-relaxed">
+            اضغط على قطعة لترى النقلات المتاحة (دوائر). يتم التبييت تلقائياً عند تحريك الملك خطوتين، وتترقى البيدق لوزير عند وصوله لآخر صف.
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 2. LUDO CONTAINER ===== -->
+      <div id="ludoPanel" class="hidden flex flex-col lg:flex-row gap-4 items-center justify-center">
+        <div class="w-full max-w-[min(94vw,540px)] aspect-square rounded-3xl overflow-hidden shadow-[0_20px_45px_rgba(0,0,0,0.65)] border-[8px] border-[#3f2818] bg-white">
+          <canvas id="ludoCanvas" width="600" height="600" class="w-full h-full block cursor-pointer"></canvas>
+        </div>
+        <div class="glass rounded-2xl p-4 w-full max-w-[min(94vw,300px)] space-y-4 border border-slate-700/60 text-center">
+          <div class="grid grid-cols-2 gap-2 text-xs font-extrabold">
+            <div id="ludoP0Card" class="p-2.5 rounded-xl bg-rose-500/20 border-2 border-rose-500 text-rose-200">الأحمر (لاعب 1)<br><span id="ludoP0Home" class="text-lg">0/4</span></div>
+            <div id="ludoP1Card" class="p-2.5 rounded-xl bg-amber-500/10 border border-slate-600 text-amber-200">الأصفر (لاعب 2)<br><span id="ludoP1Home" class="text-lg">0/4</span></div>
+          </div>
+          <div class="py-2 flex flex-col items-center gap-3">
+            <div id="ludoDice" class="w-20 h-20 rounded-2xl bg-gradient-to-br from-white to-slate-200 text-slate-900 shadow-2xl flex items-center justify-center text-5xl font-black border-2 border-slate-300">
+              ⚀
+            </div>
+            <button id="ludoRollBtn" class="w-full py-3 rounded-xl bg-gradient-to-l from-rose-500 to-amber-500 hover:brightness-110 text-white font-black text-base shadow-lg transition">
+              🎲 ارمي النرد
+            </button>
+          </div>
+          <p id="ludoMsg" class="text-xs text-slate-300 bg-slate-900/60 rounded-xl p-2.5 min-h-[42px] flex items-center justify-center">
+            اضغط "ارمي النرد" للبدء! رقم 6 يخرج قطعة ويعطيك رمية إضافية.
+          </p>
+        </div>
+      </div>
+
+      <!-- ===== 3. SNAKES & LADDERS CONTAINER ===== -->
+      <div id="snakesPanel" class="hidden flex flex-col lg:flex-row gap-4 items-center justify-center">
+        <div class="w-full max-w-[min(94vw,540px)] aspect-square rounded-3xl overflow-hidden shadow-[0_20px_45px_rgba(0,0,0,0.65)] border-[8px] border-[#1f3b26] bg-amber-50">
+          <canvas id="snakesCanvas" width="600" height="600" class="w-full h-full block"></canvas>
+        </div>
+        <div class="glass rounded-2xl p-4 w-full max-w-[min(94vw,300px)] space-y-4 border border-slate-700/60 text-center">
+          <div class="grid grid-cols-2 gap-2 text-xs font-extrabold">
+            <div id="snakesP0Card" class="p-2.5 rounded-xl bg-sky-500/20 border-2 border-sky-400 text-sky-200">لاعب 1 (أزرق)<br>خانة <span id="snakesP0Pos" class="text-lg">1</span></div>
+            <div id="snakesP1Card" class="p-2.5 rounded-xl bg-pink-500/10 border border-slate-600 text-pink-200">لاعب 2 (وردي)<br>خانة <span id="snakesP1Pos" class="text-lg">1</span></div>
+          </div>
+          <div class="py-2 flex flex-col items-center gap-3">
+            <div id="snakesDice" class="w-20 h-20 rounded-2xl bg-gradient-to-br from-white to-slate-200 text-slate-900 shadow-2xl flex items-center justify-center text-5xl font-black border-2 border-slate-300">
+              ⚀
+            </div>
+            <button id="snakesRollBtn" class="w-full py-3 rounded-xl bg-gradient-to-l from-emerald-500 to-teal-500 hover:brightness-110 text-white font-black text-base shadow-lg transition">
+              🎲 ارمي النرد
+            </button>
+          </div>
+          <p id="snakesMsg" class="text-xs text-slate-300 bg-slate-900/60 rounded-xl p-2.5 min-h-[42px] flex items-center justify-center">
+            اول من يصل للخانة 100 يفوز! انتبه من الثعابين واستغل السلالم.
+          </p>
+        </div>
+      </div>
+
+      <!-- ===== 4. BILLIARDS CONTAINER ===== -->
+      <div id="billiardsPanel" class="hidden flex flex-col items-center gap-3 w-full">
+        <div class="w-full max-w-[820px] flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold glass rounded-xl px-4 py-2 border border-slate-700/60">
+          <div id="poolP0Info" class="flex items-center gap-2 text-sky-300">
+            <span>لاعب 1:</span>
+            <span id="poolP0Group" class="px-2 py-0.5 rounded bg-slate-800">لم يتحدد</span>
+            <span id="poolP0Score" class="text-white">0</span>
+          </div>
+          <div id="poolStatus" class="text-amber-300 text-center">اسحب من الكرة البيضاء للتصويب والإطلاق</div>
+          <div id="poolP1Info" class="flex items-center gap-2 text-rose-300">
+            <span>لاعب 2:</span>
+            <span id="poolP1Group" class="px-2 py-0.5 rounded bg-slate-800">لم يتحدد</span>
+            <span id="poolP1Score" class="text-white">0</span>
+          </div>
+        </div>
+        <div class="w-full max-w-[840px] rounded-3xl overflow-hidden shadow-[0_24px_50px_rgba(0,0,0,0.75)] border-4 border-amber-900/80 bg-[#2e1608]">
+          <canvas id="poolCanvas" width="800" height="420" class="w-full h-auto block cursor-crosshair"></canvas>
+        </div>
+        <div class="text-[11px] sm:text-xs text-slate-400 text-center">
+          اضغط واسحب على الطاولة (للخلف من الكرة البيضاء) لتحديد الاتجاه وقوة الضربة ثم اترك للتسديد!
+        </div>
+      </div>
+
+      <!-- ===== 5. CARDS (BASRA / KOTCHINA) CONTAINER ===== -->
+      <div id="cardsPanel" class="hidden w-full max-w-4xl mx-auto space-y-3">
+        <!-- Scoreboard -->
+        <div class="glass rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm font-bold border border-slate-700/60">
+          <div class="flex items-center gap-3">
+            <span class="text-sky-300">لاعب 1: <span id="cardP0Score" class="text-white font-black">0</span> نقطة (<span id="cardP0Count">0</span> ورقة | بصرة: <span id="cardP0Basra">0</span>)</span>
+          </div>
+          <div class="px-2.5 py-0.5 rounded-full bg-slate-800 text-amber-300">
+            المتبقي في الكوتشينة: <span id="cardDeckCount">52</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-rose-300">لاعب 2: <span id="cardP1Score" class="text-white font-black">0</span> نقطة (<span id="cardP1Count">0</span> ورقة | بصرة: <span id="cardP1Basra">0</span>)</span>
+          </div>
+        </div>
+
+        <!-- Green Felt Card Table -->
+        <div class="rounded-3xl border-4 border-amber-900/90 shadow-2xl p-3 sm:p-5 flex flex-col justify-between min-h-[420px] sm:min-h-[480px] gap-4" style="background: radial-gradient(circle at center, #14532d 0%, #064e3b 65%, #022c22 100%);">
+          <!-- Opponent Hand -->
+          <div class="flex flex-col items-center gap-1.5">
+            <span id="cardOppLabel" class="text-[11px] font-bold text-emerald-200/80">ورق لاعب 2</span>
+            <div id="cardHand1" class="flex justify-center flex-wrap gap-2 min-h-[76px] sm:min-h-[108px]"></div>
+          </div>
+
+          <!-- Center Table Cards -->
+          <div class="flex flex-col items-center gap-2 py-2">
+            <div id="cardMsg" class="text-xs font-extrabold px-3 py-1 rounded-full bg-black/35 text-amber-200 min-h-[26px] flex items-center">
+              اضغط على ورقة من يدك للعب! الولد (J) و 7♦ يأخذان كل الأرض.
+            </div>
+            <div id="cardTable" class="flex justify-center flex-wrap gap-2 min-h-[80px] sm:min-h-[112px] p-2 rounded-2xl bg-black/15 border border-emerald-400/15 w-full max-w-2xl"></div>
+          </div>
+
+          <!-- Player 1 Hand -->
+          <div class="flex flex-col items-center gap-1.5">
+            <span class="text-[11px] font-bold text-emerald-200/80">ورق لاعب 1 (اضغط للعب)</span>
+            <div id="cardHand0" class="flex justify-center flex-wrap gap-2 min-h-[76px] sm:min-h-[108px]"></div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ===== 6. CHECKERS (الداما) CONTAINER ===== -->
+      <div id="checkersPanel" class="hidden flex flex-col lg:flex-row gap-4 items-center justify-center">
+        <div class="chess-frame w-full max-w-[min(94vw,520px)] aspect-square">
+          <canvas id="checkersCanvas" width="560" height="560" class="w-full h-full block rounded-lg cursor-pointer"></canvas>
+        </div>
+        <div class="glass rounded-2xl p-4 w-full max-w-[min(94vw,290px)] space-y-3 border border-slate-700/60 text-center">
+          <div class="grid grid-cols-2 gap-2 text-xs font-extrabold">
+            <div class="p-2.5 rounded-xl bg-rose-500/20 border border-rose-500/50 text-rose-200">الأحمر (لاعب 1)<br><span id="chkP0Count" class="text-lg">12</span></div>
+            <div class="p-2.5 rounded-xl bg-slate-800 border border-slate-600 text-slate-200">الأسود (لاعب 2)<br><span id="chkP1Count" class="text-lg">12</span></div>
+          </div>
+          <p id="chkMsg" class="text-xs text-slate-300 bg-slate-900/60 rounded-xl p-2.5 min-h-[42px] flex items-center justify-center">
+            اضغط على قطعة حمراء للتحرك! القفز فوق قطعة الخصم يأكلها ويرقيك عند آخر صف.
+          </p>
+        </div>
+      </div>
+
+      <!-- ===== 7. CONNECT 4 (كونكت 4) CONTAINER ===== -->
+      <div id="connect4Panel" class="hidden flex flex-col items-center gap-3 w-full">
+        <div class="glass rounded-2xl px-4 py-2.5 flex items-center justify-between gap-4 w-full max-w-[540px] text-xs sm:text-sm font-extrabold border border-slate-700/60">
+          <span class="text-rose-300">🔴 لاعب 1: <span id="c4Score0" class="text-white">0</span></span>
+          <span id="c4Msg" class="text-amber-200">اضغط على أي عمود لإسقاط القرص</span>
+          <span class="text-amber-300">🟡 لاعب 2: <span id="c4Score1" class="text-white">0</span></span>
+        </div>
+        <div class="w-full max-w-[min(94vw,540px)] rounded-3xl overflow-hidden shadow-[0_20px_45px_rgba(0,0,0,0.7)] border-[6px] border-blue-900 bg-blue-950 p-2">
+          <canvas id="c4Canvas" width="560" height="480" class="w-full h-auto block cursor-pointer"></canvas>
+        </div>
+      </div>
+
+      <!-- ===== 8. TIC-TAC-TOE (إكس أو) CONTAINER ===== -->
+      <div id="xoPanel" class="hidden flex flex-col items-center gap-4 w-full">
+        <div class="glass rounded-2xl px-5 py-3 flex items-center justify-between gap-6 w-full max-w-[400px] text-xs sm:text-sm font-extrabold border border-slate-700/60">
+          <span class="text-cyan-300">X (لاعب 1): <span id="xoScoreX" class="text-white text-base">0</span></span>
+          <span class="text-slate-400">تعادل: <span id="xoScoreD" class="text-white">0</span></span>
+          <span class="text-fuchsia-300">O (لاعب 2): <span id="xoScoreO" class="text-white text-base">0</span></span>
+        </div>
+        <div id="xoBoard" class="grid grid-cols-3 grid-rows-3 gap-3 w-full max-w-[min(90vw,390px)] aspect-square p-4 rounded-3xl glass border border-slate-600/70 shadow-2xl"></div>
+      </div>
+
+
+      <!-- ===== 9. TRIPLE X-O (3 PLAYERS, 5x5) CONTAINER ===== -->
+      <div id="xo3Panel" class="hidden flex flex-col items-center gap-4 w-full">
+        <div class="glass rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-4 w-full max-w-[460px] text-xs sm:text-sm font-extrabold border border-slate-700/60">
+          <span class="text-cyan-300">X لاعب 1: <span id="xo3S0" class="text-white">0</span></span>
+          <span class="text-fuchsia-300">O لاعب 2: <span id="xo3S1" class="text-white">0</span></span>
+          <span class="text-amber-300">△ لاعب 3: <span id="xo3S2" class="text-white">0</span></span>
+        </div>
+        <div id="xo3Board" class="grid grid-cols-5 grid-rows-5 gap-2 w-full max-w-[min(92vw,440px)] aspect-square p-3 rounded-3xl glass border border-slate-600/70 shadow-2xl"></div>
+        <p class="text-xs text-slate-400 text-center">مناسبة لـ 3 أشخاص (نفس الجهاز أو أنت ضد 2 كمبيوتر) — أول من يوصل 3 رموز متتالية يفوز!</p>
+      </div>
+
+      <!-- ===== 10. 3-PLAYER ROCKET RACE CONTAINER ===== -->
+      <div id="race3Panel" class="hidden flex flex-col items-center gap-4 w-full">
+        <div class="w-full max-w-[780px] rounded-3xl overflow-hidden shadow-[0_20px_45px_rgba(0,0,0,0.7)] border-4 border-slate-700 bg-slate-950">
+          <canvas id="race3Canvas" width="780" height="330" class="w-full h-auto block"></canvas>
+        </div>
+        <div class="glass rounded-2xl p-4 w-full max-w-[780px] flex flex-col sm:flex-row items-center justify-between gap-4 border border-slate-700/60">
+          <div class="grid grid-cols-3 gap-2 w-full sm:w-auto text-xs font-extrabold text-center">
+            <div id="r3Card0" class="px-3 py-2 rounded-xl bg-rose-500/20 border-2 border-rose-400 text-rose-200">لاعب 1<br><span id="r3Pos0" class="text-base text-white">0/30</span></div>
+            <div id="r3Card1" class="px-3 py-2 rounded-xl bg-sky-500/10 border border-slate-700 text-sky-200">لاعب 2<br><span id="r3Pos1" class="text-base text-white">0/30</span></div>
+            <div id="r3Card2" class="px-3 py-2 rounded-xl bg-amber-500/10 border border-slate-700 text-amber-200">لاعب 3<br><span id="r3Pos2" class="text-base text-white">0/30</span></div>
+          </div>
+          <div class="flex items-center gap-3 w-full sm:w-auto justify-center">
+            <div id="race3Dice" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-white to-slate-200 text-slate-900 shadow-xl flex items-center justify-center text-4xl font-black border-2 border-slate-300">⚀</div>
+            <button id="race3RollBtn" class="px-6 py-3.5 rounded-xl bg-gradient-to-l from-emerald-500 to-sky-500 hover:brightness-110 text-white font-black text-sm sm:text-base shadow-lg transition">
+              🚀 ارمي النرد
+            </button>
+          </div>
+        </div>
+        <p id="race3Msg" class="text-xs sm:text-sm text-amber-200 font-bold text-center min-h-[24px]">
+          ⚡ بوست سرعة (+3 خطوات) | 💥 فخ (-2 خطوة) | 🎲 رمية إضافية مجانية!
+        </p>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Quick Chat Drawer -->
+  <div id="chatDrawer" class="hidden fixed bottom-4 left-4 right-4 sm:right-auto sm:w-80 glass rounded-2xl shadow-2xl border border-slate-600/80 z-50 flex flex-col max-h-[60vh]">
+    <div class="px-3.5 py-2.5 border-b border-slate-700/60 flex items-center justify-between">
+      <span class="font-extrabold text-sm text-white">💬 دردشة الغرفة</span>
+      <button id="closeChatBtn" class="text-slate-400 hover:text-white font-bold text-sm">✕</button>
+    </div>
+    <div id="chatMessages" class="p-3 space-y-2 overflow-y-auto flex-1 text-xs min-h-[140px]">
+      <div class="text-slate-400 text-center">تقدر تبعت رسائل أو تستخدم المايك فوق في أي وقت!</div>
+    </div>
+    <div class="p-2 border-t border-slate-700/60 flex gap-1.5">
+      <input id="chatInput" type="text" placeholder="اكتب رسالة..." maxlength="120" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-sky-400" />
+      <button id="sendChatBtn" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">إرسال</button>
+    </div>
+  </div>
+
+  <!-- Winner / Alert Modal -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="glass rounded-3xl p-6 max-w-sm w-full text-center space-y-4 border border-slate-600/70 shadow-2xl">
+      <div id="modalEmoji" class="text-5xl">🏆</div>
+      <h3 id="modalTitle" class="text-2xl font-black text-white">مبروك!</h3>
+      <p id="modalDesc" class="text-sm text-slate-300 leading-relaxed"></p>
+      <div class="flex gap-2 justify-center pt-1">
+        <button id="modalPrimaryBtn" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-sm transition">العب تاني</button>
+        <button id="modalCloseBtn" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // AUDIO SYNTHESIZER (Web Audio API - Zero External Sound Files)
+    // =========================================================================
+    const SFX = (() => {
+      let ctx = null;
+      let enabled = true;
+      let lastClack = 0;
+      let lastTone = 0;
+      function init() {
+        if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === 'suspended') ctx.resume();
+      }
+      function tone(freq, dur = 0.12, type = 'sine', vol = 0.12, slide = null, force = false) {
+        if (!enabled) return;
+        const now = performance.now();
+        if (!force && now - lastTone < 28) return;
+        lastTone = now;
+        try {
+          init();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          if (slide) osc.frequency.exponentialRampToValueAtTime(slide, ctx.currentTime + dur);
+          gain.gain.setValueAtTime(vol, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + dur);
+        } catch (e) {}
+      }
+      return {
+        toggle() { enabled = !enabled; return enabled; },
+        isEnabled() { return enabled; },
+        click() { tone(520, 0.06, 'triangle', 0.08); },
+        move() { tone(360, 0.08, 'sine', 0.1, 480); },
+        capture() { tone(240, 0.12, 'sawtooth', 0.1, 110); },
+        dice() { tone(300, 0.05, 'square', 0.06); setTimeout(() => tone(420, 0.05, 'square', 0.06), 60); setTimeout(() => tone(560, 0.08, 'square', 0.07), 120); },
+        ladder() { tone(330, 0.1, 'sine', 0.1); setTimeout(() => tone(440, 0.1, 'sine', 0.1), 80); setTimeout(() => tone(660, 0.16, 'sine', 0.12), 160); },
+        snake() { tone(420, 0.25, 'sawtooth', 0.08, 120); },
+        clack() { const n = performance.now(); if (n - lastClack < 55) return; lastClack = n; tone(880, 0.04, 'triangle', 0.1, 300, true); },
+        pocket() { tone(200, 0.18, 'sine', 0.16, 90); },
+        card() { tone(700, 0.045, 'triangle', 0.07, 450); },
+        basra() { tone(523, 0.12, 'triangle', 0.14); setTimeout(() => tone(659, 0.12, 'triangle', 0.14), 100); setTimeout(() => tone(784, 0.22, 'triangle', 0.16), 200); },
+        win() {
+          [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.22, 'triangle', 0.14), i * 110));
+          try { confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } }); } catch (e) {}
+        }
+      };
+    })();
+
+    // =========================================================================
+    // UI HELPERS (Toasts & Modals)
+    // =========================================================================
+    function showToast(msg, type = 'info') {
+      const colors = {
+        info: 'bg-slate-800/95 border-sky-500/60 text-sky-100',
+        success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-100',
+        warn: 'bg-amber-950/95 border-amber-500/60 text-amber-100',
+        error: 'bg-rose-950/95 border-rose-500/60 text-rose-100'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs sm:text-sm font-bold text-center ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      document.getElementById('toastContainer').appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 3000);
+    }
+
+    let modalAction = null;
+    function showModal(emoji, title, desc, primaryText = 'العب تاني', onPrimary = null) {
+      document.getElementById('modalEmoji').textContent = emoji;
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalDesc').textContent = desc;
+      const pBtn = document.getElementById('modalPrimaryBtn');
+      pBtn.textContent = primaryText;
+      modalAction = onPrimary;
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+    document.getElementById('modalPrimaryBtn').addEventListener('click', () => {
+      document.getElementById('modalBackdrop').classList.add('hidden');
+      if (modalAction) modalAction();
+    });
+    document.getElementById('modalCloseBtn').addEventListener('click', () => {
+      document.getElementById('modalBackdrop').classList.add('hidden');
+    });
+
+    // =========================================================================
+    // GLOBAL APP STATE & PEERJS ONLINE MULTIPLAYER + WEBRTC VOICE
+    // =========================================================================
+    const App = {
+      mode: 'local', // 'local' | 'bot' | 'online'
+      currentGame: null, // 'chess' | 'ludo' | 'snakes' | 'billiards' | 'cards'
+      myName: 'لاعب 1',
+      oppName: 'لاعب 2',
+      // Networking
+      peer: null,
+      conn: null,
+      roomCode: null,
+      remotePeerId: null,
+      isHost: false,
+      myPlayerIdx: 0, // 0 = host/player1, 1 = guest/player2
+      // Voice
+      localStream: null,
+      mediaCall: null,
+      micOn: false,
+      speakerOn: true,
+    };
+
+    try {
+      const savedName = localStorage.getItem('gamehub_name');
+      if (savedName) {
+        App.myName = savedName;
+        document.getElementById('playerNameInput').value = savedName;
+      }
+    } catch (e) {}
+
+    document.getElementById('playerNameInput').addEventListener('input', (e) => {
+      App.myName = e.target.value.trim() || 'لاعب';
+      try { localStorage.setItem('gamehub_name', App.myName); } catch (err) {}
+    });
+
+    function isOnlineConnected() {
+      return App.mode === 'online' && App.conn && App.conn.open;
+    }
+
+    function canControlPlayer(playerIdx) {
+      if (App.mode === 'local') return true;
+      if (App.mode === 'bot') return playerIdx === 0;
+      if (App.mode === 'online') {
+        if (!isOnlineConnected()) return false;
+        return playerIdx === App.myPlayerIdx;
+      }
+      return true;
+    }
+
+    function sendNet(payload) {
+      if (App.conn && App.conn.open) {
+        try { App.conn.send(payload); } catch (e) {}
+      }
+    }
+
+    function updateConnUI() {
+      const dot = document.getElementById('connDot');
+      const txt = document.getElementById('connText');
+      const role = document.getElementById('roleBadge');
+      if (App.conn && App.conn.open) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        txt.textContent = `متصل: ${App.oppName}`;
+        role.textContent = App.isHost ? 'أنت المضيف (لاعب 1)' : 'أنت الضيف (لاعب 2)';
+        role.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+      } else if (App.roomCode) {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        txt.textContent = `غرفة ${App.roomCode}`;
+        role.textContent = 'في انتظار صديقك';
+        role.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        txt.textContent = App.mode === 'bot' ? 'ضد الكمبيوتر' : 'وضع محلي';
+        role.textContent = 'غير متصل';
+        role.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
+      }
+    }
+
+    function setMode(m) {
+      App.mode = m;
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        if (btn.dataset.mode === m) {
+          btn.className = 'mode-btn px-3 py-1.5 rounded-lg bg-sky-600 text-white transition';
+        } else {
+          btn.className = 'mode-btn px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition';
+        }
+      });
+      updateConnUI();
+    }
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => { SFX.click(); setMode(btn.dataset.mode); });
+    });
+
+    // Global ICE Config with STUN + Public TURN Relay Servers (Fixes cross-home / mobile data NAT!)
+    const PEER_CONFIG = {
+      debug: 0,
+      pingInterval: 5000,
+      config: {
+        iceTransportPolicy: 'all',
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun.relay.metered.ca:80' },
+          {
+            urls: 'turn:global.relay.metered.ca:80',
+            username: 'e8dd65b92f6dde431f6d63d4',
+            credential: 'p1e5Y1J7W2Y5W1x+'
+          },
+          {
+            urls: 'turn:global.relay.metered.ca:80?transport=tcp',
+            username: 'e8dd65b92f6dde431f6d63d4',
+            credential: 'p1e5Y1J7W2Y5W1x+'
+          },
+          {
+            urls: 'turn:global.relay.metered.ca:443',
+            username: 'e8dd65b92f6dde431f6d63d4',
+            credential: 'p1e5Y1J7W2Y5W1x+'
+          },
+          {
+            urls: 'turns:global.relay.metered.ca:443?transport=tcp',
+            username: 'e8dd65b92f6dde431f6d63d4',
+            credential: 'p1e5Y1J7W2Y5W1x+'
+          }
+        ]
+      }
+    };
+
+    function saveRoomState() {
+      try {
+        if (App.roomCode) {
+          localStorage.setItem('gamehub_room', JSON.stringify({
+            code: App.roomCode,
+            isHost: App.isHost,
+            ts: Date.now()
+          }));
+        } else {
+          localStorage.removeItem('gamehub_room');
+        }
+      } catch (e) {}
+    }
+
+    function getShareUrl() {
+      const base = window.location.href.split('?')[0].split('#')[0];
+      return `${base}?room=${App.roomCode}`;
+    }
+
+    function cleanupPeer(clearStorage = true) {
+      if (App.mediaCall) { try { App.mediaCall.close(); } catch (e) {} App.mediaCall = null; }
+      if (App.conn) { try { App.conn.close(); } catch (e) {} App.conn = null; }
+      if (App.peer) { try { App.peer.destroy(); } catch (e) {} App.peer = null; }
+      App.roomCode = null;
+      App.remotePeerId = null;
+      App.isHost = false;
+      App.myPlayerIdx = 0;
+      if (clearStorage) saveRoomState();
+      document.getElementById('roomInfoBox').classList.add('hidden');
+      document.getElementById('copyRoomBtn').disabled = true;
+      updateConnUI();
+    }
+
+    function setupDataConn(conn) {
+      App.conn = conn;
+      conn.on('open', () => {
+        App.remotePeerId = conn.peer;
+        setMode('online');
+        sendNet({ type: 'hello', name: App.myName });
+        showToast('تم الاتصال بصاحبك بنجاح! تقدر تلعب وتتكلّم بالمايك 🎉', 'success');
+        document.getElementById('roomInfoBox').classList.remove('hidden');
+        document.getElementById('roomCodeDisplay').textContent = App.roomCode || '----';
+        updateConnUI();
+        // If voice was already on, initiate call
+        if (App.micOn && App.localStream && App.isHost) {
+          startVoiceCall();
+        }
+      });
+      conn.on('data', handleNetData);
+      conn.on('close', () => {
+        showToast('انقطع الاتصال بالطرف الآخر', 'warn');
+        App.conn = null;
+        App.remotePeerId = null;
+        document.getElementById('opponentNameDisplay').textContent = 'غير متصل';
+        updateConnUI();
+      });
+      conn.on('error', () => showToast('حدث خطأ في الاتصال', 'error'));
+    }
+
+    function attachIncomingCallHandler(peer) {
+      peer.on('call', (call) => {
+        App.mediaCall = call;
+        if (App.localStream) {
+          call.answer(App.localStream, { sdpTransform: enhanceVoiceSDP });
+        } else {
+          // Answer receive-only or prompt user to enable mic
+          navigator.mediaDevices?.getUserMedia({ audio: true })
+            .then(stream => {
+              App.localStream = stream;
+              App.micOn = true;
+              updateMicUI();
+              call.answer(stream, { sdpTransform: enhanceVoiceSDP });
+            })
+            .catch(() => {
+              call.answer();
+              showToast('صاحبك فتح المايك — اسمح بالمايك لو عاوز يرد عليك', 'info');
+            });
+        }
+        call.on('stream', (remoteStream) => {
+          const audioEl = document.getElementById('remoteAudio');
+          audioEl.srcObject = remoteStream;
+          audioEl.muted = !App.speakerOn;
+          audioEl.play().catch(() => {});
+          showToast('صوت صاحبك شغال الآن 🔊', 'success');
+        });
+      });
+    }
+
+    function createHostRoom(fixedCode = null) {
+      if (typeof Peer === 'undefined') {
+        showToast('مكتبة الاتصال أونلاين لم تُحمّل (تحقق من الإنترنت)', 'error');
+        return;
+      }
+      cleanupPeer(false);
+      const code = fixedCode || String(Math.floor(1000 + Math.random() * 9000));
+      App.roomCode = code;
+      App.isHost = true;
+      App.myPlayerIdx = 0;
+      saveRoomState();
+      const peerId = `arabgamehub-${code}`;
+      try {
+        const peer = new Peer(peerId, PEER_CONFIG);
+        App.peer = peer;
+        peer.on('open', () => {
+          document.getElementById('roomInfoBox').classList.remove('hidden');
+          document.getElementById('roomCodeDisplay').textContent = code;
+          document.getElementById('opponentNameDisplay').textContent = 'في انتظار الانضمام...';
+          document.getElementById('copyRoomBtn').disabled = false;
+          setMode('online');
+          showToast(`الغرفة جاهزة! كودك الثابت: ${code}`, 'success');
+        });
+        peer.on('disconnected', () => {
+          // Auto-reconnect when coming back from WhatsApp / background tab!
+          if (App.peer && !App.peer.destroyed) {
+            try { App.peer.reconnect(); } catch (e) {}
+          }
+        });
+        peer.on('connection', (conn) => setupDataConn(conn));
+        attachIncomingCallHandler(peer);
+        peer.on('error', (err) => {
+          if (err && err.type === 'unavailable-id' && fixedCode) {
+            // Code briefly held on server while tab resumed; keep UI & retry silently
+            setTimeout(() => { if (App.peer && !App.peer.destroyed) try { App.peer.reconnect(); } catch(e){} }, 1200);
+          } else {
+            showToast('جاري إعادة محاولة الاتصال بالخادم...', 'warn');
+          }
+        });
+      } catch (e) {
+        showToast('خطأ في تهيئة الاتصال', 'error');
+      }
+    }
+
+    document.getElementById('createRoomBtn').addEventListener('click', () => {
+      SFX.click();
+      createHostRoom(null);
+    });
+
+    function joinHostRoom(rawCode) {
+      const raw = String(rawCode || '').trim().replace(/\D/g, '');
+      if (raw.length < 4) {
+        showToast('من فضلك أدخل كود الغرفة المكون من 4 أرقام', 'warn');
+        return;
+      }
+      if (typeof Peer === 'undefined') {
+        showToast('مكتبة الاتصال أونلاين لم تُحمّل', 'error');
+        return;
+      }
+      cleanupPeer(false);
+      App.roomCode = raw;
+      App.isHost = false;
+      App.myPlayerIdx = 1;
+      saveRoomState();
+      const peer = new Peer(undefined, PEER_CONFIG);
+      App.peer = peer;
+      let connTimer = null;
+      peer.on('open', () => {
+        showToast(`جاري ربط الشبكة ودخول الغرفة ${raw}...`, 'info');
+        const conn = peer.connect(`arabgamehub-${raw}`, { reliable: true, serialization: 'json' });
+        setupDataConn(conn);
+        connTimer = setTimeout(() => {
+          if (!App.conn || !App.conn.open) {
+            showToast('الاتصال استغرق وقتاً — تأكد أن صاحبك فاتح صفحة الغرفة الآن وجرب تاني', 'warn');
+          }
+        }, 9000);
+        conn.on('open', () => { if (connTimer) clearTimeout(connTimer); });
+      });
+      peer.on('disconnected', () => {
+        if (App.peer && !App.peer.destroyed) {
+          try { App.peer.reconnect(); } catch (e) {}
+        }
+      });
+      attachIncomingCallHandler(peer);
+      peer.on('error', (err) => {
+        if (connTimer) clearTimeout(connTimer);
+        if (err && err.type === 'peer-unavailable') {
+          showToast('الغرفة غير متاحة حالياً — تأكد أن صاحبك لسه فاتح الصفحة ومقفلش الغرفة', 'error');
+        } else {
+          showToast('تعذر الاتصال بالخادم — تحقق من الإنترنت وحاول تاني', 'error');
+        }
+      });
+    }
+
+    document.getElementById('joinRoomBtn').addEventListener('click', () => {
+      SFX.click();
+      joinHostRoom(document.getElementById('joinCodeInput').value);
+    });
+
+    // Share WhatsApp & Copy Direct Link Buttons
+    document.getElementById('shareWhatsAppBtn').addEventListener('click', () => {
+      if (!App.roomCode) return;
+      SFX.click();
+      const url = getShareUrl();
+      const msg = encodeURIComponent(`تعالى العب معايا أونلاين بالمايك! كود الغرفة: ${App.roomCode}\n${url}`);
+      window.open(`https://wa.me/?text=${msg}`, '_blank', 'noopener');
+    });
+
+    document.getElementById('copyLinkBtn').addEventListener('click', () => {
+      if (!App.roomCode) return;
+      SFX.click();
+      const url = getShareUrl();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showToast('تم نسخ رابط الغرفة المباشر! ابعته لصاحبك 🔗', 'success')).catch(() => fallbackCopy(url));
+      } else {
+        fallbackCopy(url);
+      }
+    });
+
+    // Auto-reconnect signaling when returning from WhatsApp / background
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        if (App.peer && !App.peer.destroyed && App.peer.disconnected) {
+          try {
+            App.peer.reconnect();
+            showToast('تمت إعادة ربط الغرفة تلقائياً 🔄', 'info');
+          } catch (e) {}
+        } else if (!App.peer && App.roomCode && App.isHost) {
+          createHostRoom(App.roomCode);
+        }
+      }
+    });
+
+    // Restore Room on Reload OR Auto-Join from ?room=XXXX Link
+    window.addEventListener('load', () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlRoom = params.get('room');
+        if (urlRoom && /^\d{4,}$/.test(urlRoom)) {
+          document.getElementById('joinCodeInput').value = urlRoom;
+          setTimeout(() => joinHostRoom(urlRoom), 450);
+          return;
+        }
+        const saved = localStorage.getItem('gamehub_room');
+        if (saved) {
+          const st = JSON.parse(saved);
+          // Keep host room alive for 30 minutes if mobile browser reloaded tab
+          if (st && st.code && st.isHost && (Date.now() - (st.ts || 0) < 30 * 60 * 1000)) {
+            createHostRoom(st.code);
+          }
+        }
+      } catch (e) {}
+    });
+
+    document.getElementById('copyRoomBtn').addEventListener('click', () => {
+      if (!App.roomCode) return;
+      SFX.click();
+      const text = App.roomCode;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(`تم نسخ الكود: ${text}`, 'success')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    });
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(`تم نسخ الكود: ${text}`, 'success'); } catch (e) {}
+      ta.remove();
+    }
+    document.getElementById('leaveRoomBtn').addEventListener('click', () => {
+      SFX.click();
+      cleanupPeer();
+      setMode('local');
+      showToast('تمت مغادرة الغرفة', 'info');
+    });
+
+    // Voice Controls (HD Opus + Noise/Highpass Filter + Dynamics Compressor + Live Meter)
+    let voiceAudioCtx = null, micAnalyser = null, micMeterTimer = null;
+
+    function enhanceVoiceSDP(sdp) {
+      if (!sdp) return sdp;
+      return sdp.replace(/a=fmtp:111 (.+)/g, (m, params) => {
+        const clean = params.replace(/;?(maxaveragebitrate|usedtx|cbr|useinbandfec|stereo|sprop-stereo)=[^;]*/g, '');
+        return `a=fmtp:111 ${clean};maxaveragebitrate=64000;usedtx=0;cbr=1;useinbandfec=1;stereo=0;sprop-stereo=0`;
+      });
+    }
+
+    async function getCleanMicStream() {
+      const raw = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          channelCount: 1,
+          sampleRate: 48000
+        }
+      });
+      try {
+        voiceAudioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
+        const src = voiceAudioCtx.createMediaStreamSource(raw);
+        const hp = voiceAudioCtx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 85; // Cut fan hum & low rumble
+        const comp = voiceAudioCtx.createDynamicsCompressor();
+        comp.threshold.value = -24;
+        comp.knee.value = 20;
+        comp.ratio.value = 6;
+        comp.attack.value = 0.005;
+        comp.release.value = 0.15;
+        const boost = voiceAudioCtx.createGain();
+        boost.gain.value = 1.25; // Clearer vocal presence
+        const dest = voiceAudioCtx.createMediaStreamDestination();
+        micAnalyser = voiceAudioCtx.createAnalyser();
+        micAnalyser.fftSize = 256;
+
+        src.connect(hp);
+        hp.connect(comp);
+        comp.connect(boost);
+        boost.connect(dest);
+        boost.connect(micAnalyser);
+
+        startMicMeter();
+        return dest.stream;
+      } catch (e) {
+        return raw;
+      }
+    }
+
+    function startMicMeter() {
+      if (micMeterTimer) clearInterval(micMeterTimer);
+      const data = new Uint8Array(micAnalyser ? micAnalyser.frequencyBinCount : 32);
+      micMeterTimer = setInterval(() => {
+        const bar = document.getElementById('micLevelBar');
+        if (!bar || !micAnalyser || !App.micOn) { if (bar) bar.style.width = '0%'; return; }
+        micAnalyser.getByteFrequencyData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) sum += data[i];
+        const avg = sum / data.length;
+        const pct = Math.min(100, Math.round(avg * 2.2));
+        bar.style.width = pct + '%';
+        bar.className = `block h-full transition-[width] duration-75 ${pct > 65 ? 'bg-amber-300' : 'bg-emerald-300'}`;
+      }, 90);
+    }
+
+    function updateMicUI() {
+      const btn = document.getElementById('micToggleBtn');
+      const icon = document.getElementById('micIcon');
+      const label = document.getElementById('micLabel');
+      const wrap = document.getElementById('micLevelWrap');
+      if (App.micOn) {
+        btn.classList.add('bg-emerald-600', 'border-emerald-400', 'mic-active');
+        btn.classList.remove('bg-slate-800', 'border-slate-600/70');
+        icon.textContent = '🎙️';
+        label.textContent = 'المايك HD';
+        wrap.classList.remove('hidden');
+      } else {
+        btn.classList.remove('bg-emerald-600', 'border-emerald-400', 'mic-active');
+        btn.classList.add('bg-slate-800', 'border-slate-600/70');
+        icon.textContent = '🎤';
+        label.textContent = 'المايك مقفول';
+        wrap.classList.add('hidden');
+      }
+    }
+
+    function startVoiceCall() {
+      if (!App.peer || !App.remotePeerId || !App.localStream) return;
+      try {
+        const call = App.peer.call(App.remotePeerId, App.localStream, { sdpTransform: enhanceVoiceSDP });
+        App.mediaCall = call;
+        call.on('stream', (remoteStream) => {
+          const audioEl = document.getElementById('remoteAudio');
+          audioEl.srcObject = remoteStream;
+          audioEl.volume = 1.0;
+          audioEl.muted = !App.speakerOn;
+          audioEl.play().catch(() => {});
+        });
+      } catch (e) {}
+    }
+
+    document.getElementById('micToggleBtn').addEventListener('click', async () => {
+      SFX.click();
+      if (!App.localStream) {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('المتصفح لا يدعم المايك هنا — افتح الموقع على HTTPS أو GitHub Pages', 'warn');
+          return;
+        }
+        try {
+          App.localStream = await getCleanMicStream();
+          App.micOn = true;
+          updateMicUI();
+          showToast('تم تشغيل المايك بصوت صافي HD! 🎙️', 'success');
+          if (isOnlineConnected()) startVoiceCall();
+        } catch (err) {
+          showToast('تم رفض إذن المايك — اسمح بالوصول من إعدادات المتصفح', 'error');
+        }
+      } else {
+        App.micOn = !App.micOn;
+        App.localStream.getAudioTracks().forEach(t => { t.enabled = App.micOn; });
+        if (voiceAudioCtx && voiceAudioCtx.state === 'suspended' && App.micOn) voiceAudioCtx.resume();
+        updateMicUI();
+        showToast(App.micOn ? 'المايك مفتوح HD 🎙️' : 'تم كتم المايك 🔇', 'info');
+      }
+    });
+
+    document.getElementById('speakerToggleBtn').addEventListener('click', () => {
+      App.speakerOn = !App.speakerOn;
+      document.getElementById('remoteAudio').muted = !App.speakerOn;
+      document.getElementById('speakerIcon').textContent = App.speakerOn ? '🔊' : '🔇';
+      SFX.click();
+    });
+
+    document.getElementById('sfxToggleBtn').addEventListener('click', () => {
+      const on = SFX.toggle();
+      document.getElementById('sfxIcon').textContent = on ? '🔔' : '🔕';
+    });
+
+    // Quick Chat
+    const chatDrawer = document.getElementById('chatDrawer');
+    document.getElementById('openChatBtn').addEventListener('click', () => {
+      chatDrawer.classList.toggle('hidden');
+      SFX.click();
+    });
+    document.getElementById('closeChatBtn').addEventListener('click', () => chatDrawer.classList.add('hidden'));
+    function addChatMessage(sender, text, isMe = false) {
+      const box = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = `p-2 rounded-xl max-w-[85%] ${isMe ? 'bg-sky-600/40 mr-auto text-right' : 'bg-slate-800 ml-auto text-right'}`;
+      div.innerHTML = `<div class="text-[10px] text-slate-300 font-bold mb-0.5"></div><div class="text-white break-words"></div>`;
+      div.children[0].textContent = sender;
+      div.children[1].textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+    function sendChat() {
+      const inp = document.getElementById('chatInput');
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = '';
+      addChatMessage(App.myName, text, true);
+      sendNet({ type: 'chat', name: App.myName, text });
+    }
+    document.getElementById('sendChatBtn').addEventListener('click', sendChat);
+    document.getElementById('chatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
+
+    // Network Message Router
+    function handleNetData(data) {
+      if (!data || !data.type) return;
+      if (data.type === 'hello') {
+        App.oppName = data.name || 'صديقك';
+        document.getElementById('opponentNameDisplay').textContent = App.oppName;
+        updateConnUI();
+        if (App.isHost) sendNet({ type: 'helloAck', name: App.myName });
+      } else if (data.type === 'helloAck') {
+        App.oppName = data.name || 'صديقك';
+        document.getElementById('opponentNameDisplay').textContent = App.oppName;
+        updateConnUI();
+      } else if (data.type === 'chat') {
+        addChatMessage(data.name || 'صديقك', data.text, false);
+        chatDrawer.classList.remove('hidden');
+        SFX.click();
+      } else if (data.type === 'openGame') {
+        openGame(data.game, false);
+      } else if (data.type === 'restart') {
+        restartCurrentGame(false);
+      } else if (data.type === 'chessMove') {
+        Chess.applyRemoteMove(data.fr, data.fc, data.tr, data.tc);
+      } else if (data.type === 'ludoRoll') {
+        Ludo.handleRoll(data.val, true);
+      } else if (data.type === 'ludoMove') {
+        Ludo.moveToken(data.tokenIdx, true);
+      } else if (data.type === 'snakesRoll') {
+        Snakes.handleRoll(data.val, true);
+      } else if (data.type === 'poolShot') {
+        Pool.applyRemoteShot(data.vx, data.vy);
+      } else if (data.type === 'poolSync') {
+        Pool.applySync(data.state);
+      } else if (data.type === 'cardsSync') {
+        Cards.applySync(data.state);
+      } else if (data.type === 'checkersSync') {
+        Checkers.applySync(data.state);
+      } else if (data.type === 'c4Drop') {
+        Connect4.dropCol(data.col, true);
+      } else if (data.type === 'xoMove') {
+        XO.playCell(data.idx, true);
+      } else if (data.type === 'xo3Move') {
+        XO3.playCell(data.idx, true);
+      } else if (data.type === 'race3Roll') {
+        Race3.handleRoll(data.val, true);
+      }
+    }
+
+    // Navigation
+    const GAME_META = {
+      chess: { title: 'الشطرنج', icon: '♟️', sub: 'الأبيض يبدأ أولاً' },
+      ludo: { title: 'لودو (Ludo)', icon: '🎲', sub: 'ارمِ النرد وأوصل 4 قطع للنهاية' },
+      snakes: { title: 'السلم والثعبان', icon: '🐍', sub: 'سباق إلى الخانة 100' },
+      billiards: { title: 'بلياردو (8-Ball)', icon: '🎱', sub: 'أسقط مجموعتك ثم الكرة السوداء 8' },
+      cards: { title: 'كوتشينة (البصرة)', icon: '🃏', sub: 'الولد و7♦ يكسرون الأرض' },
+      checkers: { title: 'الداما (Checkers)', icon: '🔴', sub: 'اقفز فوق الخصم لترقية قطعتك لملك' },
+      connect4: { title: 'كونكت 4 (أربع في صف)', icon: '🟡', sub: 'وصّل 4 أقراص متتالية للفوز' },
+      xo: { title: 'إكس أو (X-O)', icon: '❌', sub: 'أسرع لعبة ذكاء وتحدي' },
+      xo3: { title: 'إكس أو ثلاثي (5×5)', icon: '🔺', sub: '3 لاعبين: X و O و △' },
+      race3: { title: 'سباق الصواريخ الثلاثي', icon: '🚀', sub: 'سباق 3 لاعبين إلى الخانة 30' },
+    };
+
+    function openGame(game, broadcast = true) {
+      App.currentGame = game;
+      document.getElementById('lobbyView').classList.add('hidden');
+      document.getElementById('arenaView').classList.remove('hidden');
+      document.getElementById('backLobbyBtn').classList.remove('hidden');
+      ['chess', 'ludo', 'snakes', 'billiards', 'cards', 'checkers', 'connect4', 'xo', 'xo3', 'race3'].forEach(g => {
+        document.getElementById(`${g}Panel`).classList.toggle('hidden', g !== game);
+      });
+      const m = GAME_META[game];
+      document.getElementById('arenaTitle').textContent = m.title;
+      document.getElementById('arenaIcon').textContent = m.icon;
+      document.getElementById('arenaSubtitle').textContent = m.sub;
+
+      if (broadcast && isOnlineConnected()) sendNet({ type: 'openGame', game });
+
+      if (game === 'chess') Chess.init();
+      if (game === 'ludo') Ludo.init();
+      if (game === 'snakes') Snakes.init();
+      if (game === 'billiards') Pool.init();
+      Pool.stopLoop();
+      if (game === 'cards') Cards.init();
+      if (game === 'checkers') Checkers.init();
+      if (game === 'connect4') Connect4.init();
+      if (game === 'xo') XO.init();
+      if (game === 'xo3') XO3.init();
+      if (game === 'race3') Race3.init();
+    }
+
+    function backToLobby() {
+      App.currentGame = null;
+      Pool.stopLoop();
+      document.getElementById('arenaView').classList.add('hidden');
+      document.getElementById('lobbyView').classList.remove('hidden');
+      document.getElementById('backLobbyBtn').classList.add('hidden');
+    }
+
+    function restartCurrentGame(broadcast = true) {
+      if (!App.currentGame) return;
+      SFX.click();
+      if (broadcast && isOnlineConnected()) sendNet({ type: 'restart' });
+      if (App.currentGame === 'chess') Chess.init();
+      if (App.currentGame === 'ludo') Ludo.init();
+      if (App.currentGame === 'snakes') Snakes.init();
+      if (App.currentGame === 'billiards') Pool.init();
+      if (App.currentGame === 'cards') Cards.init();
+      if (App.currentGame === 'checkers') Checkers.init();
+      if (App.currentGame === 'connect4') Connect4.init();
+      if (App.currentGame === 'xo') XO.init();
+      if (App.currentGame === 'xo3') XO3.init();
+      if (App.currentGame === 'race3') Race3.init();
+    }
+
+    document.querySelectorAll('[data-game]').forEach(btn => {
+      btn.addEventListener('click', () => { SFX.click(); openGame(btn.dataset.game, true); });
+    });
+    document.getElementById('backLobbyBtn').addEventListener('click', () => { SFX.click(); backToLobby(); });
+    document.getElementById('homeBtn').addEventListener('click', () => { SFX.click(); backToLobby(); });
+    document.getElementById('restartGameBtn').addEventListener('click', () => restartCurrentGame(true));
+
+    function setTurnBadge(text, colorClass = 'text-sky-300') {
+      const el = document.getElementById('turnIndicator');
+      el.textContent = text;
+      el.className = `px-3 py-1.5 rounded-xl bg-slate-800/90 border border-slate-600/60 text-xs sm:text-sm font-extrabold ${colorClass}`;
+    }
+
+    // =========================================================================
+    // 1. CHESS (الشطرنج) — Full Rules
+    // =========================================================================
+    const Chess = (() => {
+      const GLYPHS = {
+        wK: '♔', wQ: '♕', wR: '♖', wB: '♗', wN: '♘', wP: '♙',
+        bK: '♚', bQ: '♛', bR: '♜', bB: '♝', bN: '♞', bP: '♟'
+      };
+      let board = [], turn = 'w', selected = null, legal = [], lastMove = null;
+      let castle = { wK: true, wQ: true, bK: true, bQ: true };
+      let capW = [], capB = [], gameOver = false;
+
+      function init() {
+        board = [
+          ['bR','bN','bB','bQ','bK','bB','bN','bR'],
+          ['bP','bP','bP','bP','bP','bP','bP','bP'],
+          [null,null,null,null,null,null,null,null],
+          [null,null,null,null,null,null,null,null],
+          [null,null,null,null,null,null,null,null],
+          [null,null,null,null,null,null,null,null],
+          ['wP','wP','wP','wP','wP','wP','wP','wP'],
+          ['wR','wN','wB','wQ','wK','wB','wN','wR']
+        ];
+        turn = 'w'; selected = null; legal = []; lastMove = null;
+        castle = { wK: true, wQ: true, bK: true, bQ: true };
+        capW = []; capB = []; gameOver = false;
+        render();
+      }
+
+      const inBounds = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+      const colorOf = (p) => p ? p[0] : null;
+
+      function rawMoves(b, r, c, cast) {
+        const p = b[r][c]; if (!p) return [];
+        const col = p[0], type = p[1], opp = col === 'w' ? 'b' : 'w';
+        const res = [];
+        const addSlide = (dirs) => {
+          for (const [dr, dc] of dirs) {
+            let nr = r + dr, nc = c + dc;
+            while (inBounds(nr, nc)) {
+              const t = b[nr][nc];
+              if (!t) res.push([nr, nc]);
+              else { if (t[0] === opp) res.push([nr, nc]); break; }
+              nr += dr; nc += dc;
+            }
+          }
+        };
+        if (type === 'P') {
+          const dir = col === 'w' ? -1 : 1;
+          const start = col === 'w' ? 6 : 1;
+          if (inBounds(r + dir, c) && !b[r + dir][c]) {
+            res.push([r + dir, c]);
+            if (r === start && !b[r + 2 * dir][c]) res.push([r + 2 * dir, c]);
+          }
+          for (const dc of [-1, 1]) {
+            const nr = r + dir, nc = c + dc;
+            if (inBounds(nr, nc) && b[nr][nc] && b[nr][nc][0] === opp) res.push([nr, nc]);
+          }
+        } else if (type === 'N') {
+          for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+            const nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc) && colorOf(b[nr][nc]) !== col) res.push([nr, nc]);
+          }
+        } else if (type === 'B') addSlide([[-1,-1],[-1,1],[1,-1],[1,1]]);
+        else if (type === 'R') addSlide([[-1,0],[1,0],[0,-1],[0,1]]);
+        else if (type === 'Q') addSlide([[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]]);
+        else if (type === 'K') {
+          for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc) && colorOf(b[nr][nc]) !== col) res.push([nr, nc]);
+          }
+          if (cast) {
+            const row = col === 'w' ? 7 : 0;
+            if (r === row && c === 4 && !isKingAttacked(b, col)) {
+              if (cast[col + 'K'] && !b[row][5] && !b[row][6] && !isSquareAttacked(b, row, 5, opp) && !isSquareAttacked(b, row, 6, opp)) res.push([row, 6]);
+              if (cast[col + 'Q'] && !b[row][3] && !b[row][2] && !b[row][1] && !isSquareAttacked(b, row, 3, opp) && !isSquareAttacked(b, row, 2, opp)) res.push([row, 2]);
+            }
+          }
+        }
+        return res;
+      }
+
+      function isSquareAttacked(b, tr, tc, byCol) {
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          if (colorOf(b[r][c]) === byCol) {
+            const ms = rawMoves(b, r, c, null);
+            if (ms.some(([mr, mc]) => mr === tr && mc === tc)) return true;
+          }
+        }
+        return false;
+      }
+
+      function findKing(b, col) {
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c] === col + 'K') return [r, c];
+        return null;
+      }
+
+      function isKingAttacked(b, col) {
+        const k = findKing(b, col);
+        if (!k) return false;
+        return isSquareAttacked(b, k[0], k[1], col === 'w' ? 'b' : 'w');
+      }
+
+      function legalMovesFor(r, c) {
+        const p = board[r][c]; if (!p) return [];
+        const col = p[0];
+        return rawMoves(board, r, c, castle).filter(([tr, tc]) => {
+          const copy = board.map(row => row.slice());
+          copy[tr][tc] = copy[r][c]; copy[r][c] = null;
+          return !isKingAttacked(copy, col);
+        });
+      }
+
+      function hasAnyLegal(col) {
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          if (colorOf(board[r][c]) === col && legalMovesFor(r, c).length > 0) return true;
+        }
+        return false;
+      }
+
+      function doMove(fr, fc, tr, tc, isRemote = false) {
+        const p = board[fr][fc];
+        if (!p) return;
+        const target = board[tr][tc];
+        if (target) {
+          if (target[0] === 'b') capW.push(GLYPHS[target]);
+          else capB.push(GLYPHS[target]);
+          SFX.capture();
+        } else {
+          SFX.move();
+        }
+        // Castling rook move
+        if (p[1] === 'K' && Math.abs(tc - fc) === 2) {
+          if (tc === 6) { board[tr][5] = board[tr][7]; board[tr][7] = null; }
+          if (tc === 2) { board[tr][3] = board[tr][0]; board[tr][0] = null; }
+        }
+        board[tr][tc] = p; board[fr][fc] = null;
+        // Promotion
+        if (p === 'wP' && tr === 0) board[tr][tc] = 'wQ';
+        if (p === 'bP' && tr === 7) board[tr][tc] = 'bQ';
+        // Castle rights
+        if (p === 'wK') { castle.wK = false; castle.wQ = false; }
+        if (p === 'bK') { castle.bK = false; castle.bQ = false; }
+        if (fr === 7 && fc === 0) castle.wQ = false;
+        if (fr === 7 && fc === 7) castle.wK = false;
+        if (fr === 0 && fc === 0) castle.bQ = false;
+        if (fr === 0 && fc === 7) castle.bK = false;
+
+        lastMove = { fr, fc, tr, tc };
+        selected = null; legal = [];
+        turn = turn === 'w' ? 'b' : 'w';
+
+        if (!isRemote && isOnlineConnected()) {
+          sendNet({ type: 'chessMove', fr, fc, tr, tc });
+        }
+
+        const inCheck = isKingAttacked(board, turn);
+        const canMove = hasAnyLegal(turn);
+        if (!canMove) {
+          gameOver = true;
+          if (inCheck) {
+            const winner = turn === 'w' ? 'الأسود (لاعب 2)' : 'الأبيض (لاعب 1)';
+            SFX.win();
+            showModal('🏆', 'كش مات!', `فاز ${winner} بالمباراة!`, 'لعب جديد', () => restartCurrentGame(true));
+            document.getElementById('chessStatus').textContent = 'كش مات!';
+          } else {
+            showModal('🤝', 'تعادل!', 'انتهت المباراة بالتعادل (Stalemate).', 'لعب جديد', () => restartCurrentGame(true));
+            document.getElementById('chessStatus').textContent = 'تعادل';
+          }
+        } else {
+          document.getElementById('chessStatus').textContent = inCheck ? 'كش!' : 'جارية';
+        }
+        render();
+
+        if (!gameOver && App.mode === 'bot' && turn === 'b') {
+          setTimeout(botMove, 450);
+        }
+      }
+
+      function botMove() {
+        if (gameOver || turn !== 'b') return;
+        const all = [];
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          if (colorOf(board[r][c]) === 'b') {
+            for (const [tr, tc] of legalMovesFor(r, c)) {
+              const score = (board[tr][tc] ? 10 : 0) + Math.random() * 2;
+              all.push({ fr: r, fc: c, tr, tc, score });
+            }
+          }
+        }
+        if (!all.length) return;
+        all.sort((a, b) => b.score - a.score);
+        const m = all[0];
+        doMove(m.fr, m.fc, m.tr, m.tc, false);
+      }
+
+      function onCellClick(r, c) {
+        if (gameOver) return;
+        const playerIdx = turn === 'w' ? 0 : 1;
+        if (!canControlPlayer(playerIdx)) return;
+
+        if (selected && legal.some(([lr, lc]) => lr === r && lc === c)) {
+          doMove(selected[0], selected[1], r, c, false);
+          return;
+        }
+        const p = board[r][c];
+        if (p && colorOf(p) === turn) {
+          selected = [r, c];
+          legal = legalMovesFor(r, c);
+          SFX.click();
+        } else {
+          selected = null; legal = [];
+        }
+        render();
+      }
+
+      function pieceSVG(p) {
+        const isW = p[0] === 'w';
+        const type = p[1];
+        const fill = isW ? 'url(#wPieceGrad)' : 'url(#bPieceGrad)';
+        const stroke = isW ? '#3e2723' : '#e5c07b';
+        const accent = isW ? '#d4af37' : '#d4af37';
+        let shape = '';
+        if (type === 'P') {
+          shape = `<circle cx="22.5" cy="14" r="5.5" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+                   <path d="M16 33 C16 26 19 22 22.5 20 C26 22 29 26 29 33 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+                   <rect x="12" y="33" width="21" height="4.5" rx="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>
+                   <rect x="15" y="19" width="15" height="2.4" rx="1.2" fill="${accent}"/>`;
+        } else if (type === 'R') {
+          shape = `<path d="M12 10 h5 v4 h3 v-4 h5 v4 h3 v-4 h5 v7 l-3 3 v13 h-15 v-13 l-3 -3 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round"/>
+                   <rect x="10" y="33" width="25" height="4.5" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>
+                   <line x1="15" y1="20" x2="30" y2="20" stroke="${accent}" stroke-width="2"/>`;
+        } else if (type === 'N') {
+          shape = `<path d="M13 33 L15 24 C15 16 19 11 26 9 L28 13 C32 14 34 19 32 23 C30 22 28 21 26 21 C25 25 28 28 31 33 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round"/>
+                   <circle cx="25" cy="14" r="1.4" fill="${accent}"/>
+                   <path d="M17 14 C19 10 23 9 25 10" stroke="${accent}" stroke-width="1.6" fill="none"/>
+                   <rect x="11" y="33" width="23" height="4.5" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>`;
+        } else if (type === 'B') {
+          shape = `<circle cx="22.5" cy="9" r="2.6" fill="${accent}" stroke="${stroke}" stroke-width="1.2"/>
+                   <path d="M22.5 11 C29 16 30 24 26 30 L19 30 C15 24 16 16 22.5 11 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+                   <line x1="19" y1="18" x2="26" y2="22" stroke="${accent}" stroke-width="2"/>
+                   <rect x="13" y="29" width="19" height="4" rx="1.8" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+                   <rect x="10" y="33" width="25" height="4.5" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>`;
+        } else if (type === 'Q') {
+          shape = `<path d="M9 14 L15 24 L19 12 L22.5 23 L26 12 L30 24 L36 14 L32 31 H13 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round"/>
+                   <circle cx="9" cy="12" r="2.2" fill="${accent}"/><circle cx="19" cy="10" r="2.2" fill="${accent}"/>
+                   <circle cx="26" cy="10" r="2.2" fill="${accent}"/><circle cx="36" cy="12" r="2.2" fill="${accent}"/>
+                   <rect x="11" y="31" width="23" height="2.8" rx="1" fill="${accent}"/>
+                   <rect x="10" y="33.5" width="25" height="4.2" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>`;
+        } else if (type === 'K') {
+          shape = `<path d="M21 5 h3 v4 h4 v3 h-4 v4 h-3 v-4 h-4 v-3 h4 Z" fill="${accent}" stroke="${stroke}" stroke-width="1"/>
+                   <path d="M12 20 C12 13 18 13 22.5 17 C27 13 33 13 33 20 L30 31 H15 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+                   <line x1="22.5" y1="17" x2="22.5" y2="30" stroke="${accent}" stroke-width="1.8"/>
+                   <rect x="11" y="31" width="23" height="2.8" rx="1" fill="${accent}"/>
+                   <rect x="10" y="33.5" width="25" height="4.2" rx="2" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>`;
+        }
+        return `<svg class="chess-piece-svg" viewBox="0 0 45 42" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="wPieceGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#fffdf7"/>
+              <stop offset="55%" stop-color="#f3e5c3"/>
+              <stop offset="100%" stop-color="#cbb282"/>
+            </linearGradient>
+            <linearGradient id="bPieceGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#4b5563"/>
+              <stop offset="50%" stop-color="#1f2937"/>
+              <stop offset="100%" stop-color="#090d14"/>
+            </linearGradient>
+          </defs>
+          ${shape}
+        </svg>`;
+      }
+
+      function render() {
+        const el = document.getElementById('chessBoard');
+        el.innerHTML = '';
+        const files = ['a','b','c','d','e','f','g','h'];
+        const checkKing = isKingAttacked(board, turn) ? findKing(board, turn) : null;
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const sq = document.createElement('div');
+            const isLight = (r + c) % 2 === 0;
+            let cls = `chess-square ${isLight ? 'chess-light' : 'chess-dark'}`;
+            if (lastMove && ((lastMove.fr === r && lastMove.fc === c) || (lastMove.tr === r && lastMove.tc === c))) cls += ' chess-last';
+            if (selected && selected[0] === r && selected[1] === c) cls += ' chess-selected';
+            if (checkKing && checkKing[0] === r && checkKing[1] === c) cls += ' chess-check';
+            if (legal.some(([lr, lc]) => lr === r && lc === c)) cls += board[r][c] ? ' chess-capture' : ' chess-dot';
+            sq.className = cls;
+            const coordCol = isLight ? '#7d5131' : '#f3e3c6';
+            if (c === 7) {
+              const rn = document.createElement('span');
+              rn.className = 'chess-coord-row'; rn.style.color = coordCol; rn.textContent = String(8 - r);
+              sq.appendChild(rn);
+            }
+            if (r === 7) {
+              const fn = document.createElement('span');
+              fn.className = 'chess-coord-col'; fn.style.color = coordCol; fn.textContent = files[c];
+              sq.appendChild(fn);
+            }
+            const p = board[r][c];
+            if (p) sq.insertAdjacentHTML('beforeend', pieceSVG(p));
+            sq.addEventListener('click', () => onCellClick(r, c));
+            el.appendChild(sq);
+          }
+        }
+        document.getElementById('chessCapWhite').textContent = capW.join(' ');
+        document.getElementById('chessCapBlack').textContent = capB.join(' ');
+        setTurnBadge(turn === 'w' ? 'الدور: الأبيض (لاعب 1)' : 'الدور: الأسود (لاعب 2)', turn === 'w' ? 'text-amber-200' : 'text-sky-300');
+      }
+
+      return { init, applyRemoteMove: (fr, fc, tr, tc) => doMove(fr, fc, tr, tc, true) };
+    })();
+
+    // =========================================================================
+    // 2. LUDO (لودو) — 2-Player Classic Canvas Board
+    // =========================================================================
+    const Ludo = (() => {
+      const DICE_FACE = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+      // 15x15 grid coordinates for 52 outer track cells (clockwise starting Red entry at [6,1])
+      const PATH = [
+        [6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],
+        [1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],
+        [8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],
+        [13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]
+      ];
+      const SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
+      // Player 0 = Red (start index 0), Player 1 = Yellow (start index 26)
+      const HOME_COL = [
+        [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
+        [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]]
+      ];
+      const BASES = [
+        [[1.5,1.5],[1.5,3.5],[3.5,1.5],[3.5,3.5]],
+        [[10.5,10.5],[10.5,12.5],[12.5,10.5],[12.5,12.5]]
+      ];
+      const COLORS = ['#ef4444', '#f59e0b'];
+      let tokens = [[ -1,-1,-1,-1 ], [ -1,-1,-1,-1 ]]; // -1 = base, 0..50 = path steps, 51..56 = home col (56=done)
+      let turn = 0, dice = null, phase = 'roll', gameOver = false;
+      const canvas = document.getElementById('ludoCanvas');
+      const ctx = canvas.getContext('2d');
+      const S = 40; // 600 / 15 = 40
+
+      function init() {
+        tokens = [[-1,-1,-1,-1], [-1,-1,-1,-1]];
+        turn = 0; dice = null; phase = 'roll'; gameOver = false;
+        document.getElementById('ludoDice').textContent = '⚀';
+        document.getElementById('ludoMsg').textContent = 'اضغط "ارمي النرد" للبدء! رقم 6 يخرج قطعة ويعطيك رمية إضافية.';
+        draw(); updateUI();
+      }
+
+      function gridCoord(pIdx, tIdx) {
+        const steps = tokens[pIdx][tIdx];
+        if (steps === -1) return BASES[pIdx][tIdx];
+        if (steps >= 51) return HOME_COL[pIdx][Math.min(5, steps - 51)];
+        const start = pIdx === 0 ? 0 : 26;
+        return PATH[(start + steps) % 52];
+      }
+
+      function validTokens(pIdx, d) {
+        const res = [];
+        for (let i = 0; i < 4; i++) {
+          const st = tokens[pIdx][i];
+          if (st === -1 && d === 6) res.push(i);
+          else if (st >= 0 && st + d <= 56) res.push(i);
+        }
+        return res;
+      }
+
+      function drawRoundRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+      function drawStar(cx, cy, spikes, outerR, innerR, color) {
+        let rot = Math.PI / 2 * 3, step = Math.PI / spikes;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - outerR);
+        for (let i = 0; i < spikes; i++) {
+          ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR); rot += step;
+          ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR); rot += step;
+        }
+        ctx.closePath();
+        ctx.fillStyle = color; ctx.fill();
+        ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.stroke();
+      }
+      function draw() {
+        ctx.clearRect(0, 0, 600, 600);
+        // Subtle parchment base
+        ctx.fillStyle = '#f5f0e6';
+        ctx.fillRect(0, 0, 600, 600);
+
+        const drawBase = (r, c, c1, c2, padColor) => {
+          const bx = c * S, by = r * S;
+          const grad = ctx.createLinearGradient(bx, by, bx + 6 * S, by + 6 * S);
+          grad.addColorStop(0, c1); grad.addColorStop(1, c2);
+          ctx.fillStyle = grad;
+          ctx.fillRect(bx, by, 6 * S, 6 * S);
+          // Inner rounded cream tray
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.28)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
+          drawRoundRect(bx + 26, by + 26, 6 * S - 52, 6 * S - 52, 22);
+          ctx.fillStyle = '#fffdf9'; ctx.fill();
+          ctx.restore();
+          ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+          drawRoundRect(bx + 26, by + 26, 6 * S - 52, 6 * S - 52, 22); ctx.stroke();
+          // 4 parking slots
+          [[1.5,1.5],[1.5,3.5],[3.5,1.5],[3.5,3.5]].forEach(([pr, pc]) => {
+            const px = (c + pc) * S + S / 2, py = (r + pr) * S + S / 2;
+            ctx.beginPath(); ctx.arc(px, py, 21, 0, Math.PI * 2);
+            ctx.fillStyle = padColor; ctx.fill();
+            ctx.lineWidth = 2; ctx.strokeStyle = c2; ctx.stroke();
+          });
+        };
+        drawBase(0, 0, '#ef4444', '#b91c1c', '#fee2e2');
+        drawBase(0, 9, '#22c55e', '#15803d', '#dcfce7');
+        drawBase(9, 0, '#3b82f6', '#1d4ed8', '#dbeafe');
+        drawBase(9, 9, '#f59e0b', '#b45309', '#fef3c7');
+
+        // Path cells with soft beveled look
+        PATH.forEach(([r, c], idx) => {
+          const x = c * S, y = r * S;
+          let bg = '#ffffff';
+          if (idx === 0) bg = '#f87171';
+          else if (idx === 26) bg = '#fbbf24';
+          else if (idx === 13) bg = '#4ade80';
+          else if (idx === 39) bg = '#60a5fa';
+          ctx.fillStyle = bg;
+          ctx.fillRect(x, y, S, S);
+          ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.2;
+          ctx.strokeRect(x, y, S, S);
+          if (SAFE.has(idx)) {
+            drawStar(x + S / 2, y + S / 2, 5, 13, 6, (idx === 0 || idx === 13 || idx === 26 || idx === 39) ? '#fff' : '#f59e0b');
+          }
+        });
+
+        // Home columns (rich shaded)
+        HOME_COL[0].slice(0, 5).forEach(([r, c]) => {
+          const g = ctx.createLinearGradient(c*S, r*S, c*S, (r+1)*S);
+          g.addColorStop(0, '#f87171'); g.addColorStop(1, '#dc2626');
+          ctx.fillStyle = g; ctx.fillRect(c*S, r*S, S, S);
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.strokeRect(c*S, r*S, S, S);
+        });
+        HOME_COL[1].slice(0, 5).forEach(([r, c]) => {
+          const g = ctx.createLinearGradient(c*S, r*S, c*S, (r+1)*S);
+          g.addColorStop(0, '#fbbf24'); g.addColorStop(1, '#d97706');
+          ctx.fillStyle = g; ctx.fillRect(c*S, r*S, S, S);
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.strokeRect(c*S, r*S, S, S);
+        });
+        // Decorative green/blue home cols
+        for (let r = 1; r <= 5; r++) {
+          ctx.fillStyle = '#4ade80'; ctx.fillRect(7*S, r*S, S, S); ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.strokeRect(7*S, r*S, S, S);
+          ctx.fillStyle = '#60a5fa'; ctx.fillRect(7*S, (r+8)*S, S, S); ctx.strokeRect(7*S, (r+8)*S, S, S);
+        }
+
+        // Center goal crown jewel
+        const cx = 7.5 * S, cy = 7.5 * S;
+        const tri = (x1, y1, x2, y2, c1, c2) => {
+          const g = ctx.createLinearGradient(cx, cy, (x1+x2)/2, (y1+y2)/2);
+          g.addColorStop(0, c1); g.addColorStop(1, c2);
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.closePath();
+          ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+        };
+        tri(6 * S, 6 * S, 6 * S, 9 * S, '#f87171', '#b91c1c');
+        tri(6 * S, 6 * S, 9 * S, 6 * S, '#4ade80', '#15803d');
+        tri(9 * S, 6 * S, 9 * S, 9 * S, '#fbbf24', '#b45309');
+        tri(6 * S, 9 * S, 9 * S, 9 * S, '#60a5fa', '#1d4ed8');
+        ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+        ctx.fillStyle = '#fef08a'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#b45309'; ctx.stroke();
+        drawStar(cx, cy, 5, 11, 5, '#d97706');
+
+        // 3D Glossy Sculpted Pawn Tokens
+        const valid = phase === 'move' ? validTokens(turn, dice) : [];
+        for (let p = 0; p < 2; p++) {
+          for (let i = 0; i < 4; i++) {
+            const [r, c] = gridCoord(p, i);
+            const x = c * S + S / 2 + (p === 1 && tokens[p][i] >= 0 ? 5 : tokens[p][i] >= 0 ? -5 : 0);
+            const y = r * S + S / 2;
+            const highlight = (p === turn && valid.includes(i));
+            const baseR = highlight ? 15.5 : 13.5;
+
+            if (highlight) {
+              ctx.beginPath(); ctx.arc(x, y, baseR + 5, 0, Math.PI * 2);
+              ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 3.5; ctx.stroke();
+            }
+            // Contact shadow
+            ctx.beginPath(); ctx.ellipse(x, y + 6, baseR, baseR * 0.6, 0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fill();
+            // Token body (radial 3D gradient)
+            const tg = ctx.createRadialGradient(x - 4, y - 5, 2, x, y, baseR);
+            if (p === 0) { tg.addColorStop(0, '#fca5a5'); tg.addColorStop(0.45, '#ef4444'); tg.addColorStop(1, '#7f1d1d'); }
+            else { tg.addColorStop(0, '#fef08a'); tg.addColorStop(0.45, '#f59e0b'); tg.addColorStop(1, '#92400e'); }
+            ctx.beginPath(); ctx.arc(x, y, baseR, 0, Math.PI * 2);
+            ctx.fillStyle = tg; ctx.fill();
+            ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+            // Specular highlight
+            ctx.beginPath(); ctx.ellipse(x - 4, y - 5, 4.5, 2.8, -0.5, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.fill();
+            // Number
+            ctx.fillStyle = '#fff'; ctx.font = '900 11px sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(String(i + 1), x, y + 2);
+          }
+        }
+      }
+
+      function updateUI() {
+        const done0 = tokens[0].filter(v => v === 56).length;
+        const done1 = tokens[1].filter(v => v === 56).length;
+        document.getElementById('ludoP0Home').textContent = `${done0}/4`;
+        document.getElementById('ludoP1Home').textContent = `${done1}/4`;
+        document.getElementById('ludoP0Card').className = `p-2.5 rounded-xl ${turn === 0 ? 'bg-rose-500/25 border-2 border-rose-400' : 'bg-rose-500/10 border border-slate-700'} text-rose-200`;
+        document.getElementById('ludoP1Card').className = `p-2.5 rounded-xl ${turn === 1 ? 'bg-amber-500/25 border-2 border-amber-400' : 'bg-amber-500/10 border border-slate-700'} text-amber-200`;
+        document.getElementById('ludoRollBtn').disabled = gameOver || phase !== 'roll' || !canControlPlayer(turn);
+        setTurnBadge(turn === 0 ? 'الدور: الأحمر (لاعب 1)' : 'الدور: الأصفر (لاعب 2)', turn === 0 ? 'text-rose-300' : 'text-amber-300');
+      }
+
+      function handleRoll(forcedVal = null, isRemote = false) {
+        if (gameOver || phase !== 'roll') return;
+        if (!isRemote && !canControlPlayer(turn)) return;
+        const val = forcedVal ?? (1 + Math.floor(Math.random() * 6));
+        dice = val;
+        if (!isRemote && isOnlineConnected()) sendNet({ type: 'ludoRoll', val });
+
+        SFX.dice();
+        const diceEl = document.getElementById('ludoDice');
+        diceEl.classList.remove('dice-rolling');
+        void diceEl.offsetWidth;
+        diceEl.classList.add('dice-rolling');
+        diceEl.textContent = DICE_FACE[val];
+
+        const valid = validTokens(turn, val);
+        if (!valid.length) {
+          document.getElementById('ludoMsg').textContent = `ظهر رقم ${val} — لا توجد قطعة متاحة للحركة. ينتقل الدور!`;
+          setTimeout(() => {
+            turn = 1 - turn; phase = 'roll'; draw(); updateUI();
+            if (App.mode === 'bot' && turn === 1) setTimeout(() => handleRoll(), 500);
+          }, 700);
+        } else {
+          phase = 'move';
+          document.getElementById('ludoMsg').textContent = `ظهر رقم ${val} — اضغط على القطعة المضيئة لتحريكها!`;
+          draw(); updateUI();
+          if (App.mode === 'bot' && turn === 1) {
+            setTimeout(() => moveToken(valid[0], false), 550);
+          } else if (valid.length === 1 && !isRemote) {
+            // Auto move if only 1 legal token for snappy UX
+            setTimeout(() => { if (phase === 'move' && validTokens(turn, dice).length === 1) moveToken(valid[0], false); }, 450);
+          }
+        }
+      }
+
+      function moveToken(tIdx, isRemote = false) {
+        if (gameOver || phase !== 'move') return;
+        const valid = validTokens(turn, dice);
+        if (!valid.includes(tIdx)) return;
+        if (!isRemote && !canControlPlayer(turn)) return;
+        if (!isRemote && isOnlineConnected()) sendNet({ type: 'ludoMove', tokenIdx: tIdx });
+
+        let extraTurn = (dice === 6);
+        if (tokens[turn][tIdx] === -1) tokens[turn][tIdx] = 0;
+        else tokens[turn][tIdx] += dice;
+        SFX.move();
+
+        // Check capture
+        const curSteps = tokens[turn][tIdx];
+        if (curSteps >= 0 && curSteps <= 50) {
+          const myGlobal = ((turn === 0 ? 0 : 26) + curSteps) % 52;
+          if (!SAFE.has(myGlobal)) {
+            const opp = 1 - turn;
+            for (let i = 0; i < 4; i++) {
+              const ost = tokens[opp][i];
+              if (ost >= 0 && ost <= 50) {
+                const oppGlobal = ((opp === 0 ? 0 : 26) + ost) % 52;
+                if (oppGlobal === myGlobal) {
+                  tokens[opp][i] = -1;
+                  extraTurn = true;
+                  SFX.capture();
+                  showToast('طردت قطعة الخصم! لك رمية إضافية 🔥', 'success');
+                }
+              }
+            }
+          }
+        }
+
+        if (tokens[turn].every(v => v === 56)) {
+          gameOver = true;
+          SFX.win();
+          const name = turn === 0 ? 'الأحمر (لاعب 1)' : 'الأصفر (لاعب 2)';
+          showModal('🏆', 'فوز مستحق!', `مبروك! ${name} وصل بجميع قطعه للنهاية!`, 'لعب جديد', () => restartCurrentGame(true));
+        } else {
+          if (!extraTurn) turn = 1 - turn;
+          else document.getElementById('ludoMsg').textContent = 'رمية إضافية! ارمِ النرد مرة أخرى 🎲';
+          phase = 'roll';
+        }
+        draw(); updateUI();
+        if (!gameOver && App.mode === 'bot' && turn === 1 && phase === 'roll') {
+          setTimeout(() => handleRoll(), 600);
+        }
+      }
+
+      document.getElementById('ludoRollBtn').addEventListener('click', () => handleRoll());
+      canvas.addEventListener('click', (e) => {
+        if (phase !== 'move' || !canControlPlayer(turn)) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = (e.clientX - rect.left) * (600 / rect.width);
+        const y = (e.clientY - rect.top) * (600 / rect.height);
+        const valid = validTokens(turn, dice);
+        let best = -1, bestD = 32;
+        for (const i of valid) {
+          const [r, c] = gridCoord(turn, i);
+          const tx = c * S + S / 2, ty = r * S + S / 2;
+          const d = Math.hypot(x - tx, y - ty);
+          if (d < bestD) { bestD = d; best = i; }
+        }
+        if (best >= 0) moveToken(best, false);
+      });
+
+      return { init, handleRoll, moveToken };
+    })();
+
+    // =========================================================================
+    // 3. SNAKES & LADDERS (السلم والثعبان)
+    // =========================================================================
+    const Snakes = (() => {
+      const DICE_FACE = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+      const LADDERS = { 4: 25, 13: 46, 33: 49, 42: 63, 50: 69, 62: 81, 74: 92 };
+      const SNAKES = { 27: 5, 40: 3, 43: 18, 54: 31, 66: 45, 76: 58, 89: 53, 99: 41 };
+      let pos = [1, 1], turn = 0, busy = false, gameOver = false;
+      const canvas = document.getElementById('snakesCanvas');
+      const ctx = canvas.getContext('2d');
+      const S = 60;
+
+      function cellCenter(n) {
+        const idx = n - 1;
+        const rowFromBottom = Math.floor(idx / 10);
+        const colInRow = idx % 10;
+        const c = rowFromBottom % 2 === 0 ? colInRow : (9 - colInRow);
+        const r = 9 - rowFromBottom;
+        return [c * S + S / 2, r * S + S / 2];
+      }
+
+      function init() {
+        pos = [1, 1]; turn = 0; busy = false; gameOver = false;
+        document.getElementById('snakesDice').textContent = '⚀';
+        document.getElementById('snakesMsg').textContent = 'أول من يصل للخانة 100 يفوز! انتبه من الثعابين واستغل السلالم.';
+        draw(); updateUI();
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, 600, 600);
+        const PALETTE = ['#fef9c3', '#e0f2fe', '#fce7f3', '#dcfce7', '#ffedd5'];
+        for (let r = 0; r < 10; r++) {
+          for (let c = 0; c < 10; c++) {
+            const rowFromBottom = 9 - r;
+            const num = rowFromBottom % 2 === 0 ? rowFromBottom * 10 + c + 1 : rowFromBottom * 10 + (10 - c);
+            const x = c * S, y = r * S;
+            if (num === 100) {
+              const fg = ctx.createLinearGradient(x, y, x + S, y + S);
+              fg.addColorStop(0, '#fde047'); fg.addColorStop(1, '#f59e0b');
+              ctx.fillStyle = fg;
+            } else if (num === 1) {
+              ctx.fillStyle = '#86efac';
+            } else {
+              ctx.fillStyle = PALETTE[(r * 3 + c) % PALETTE.length];
+            }
+            ctx.fillRect(x, y, S, S);
+            ctx.strokeStyle = 'rgba(71, 85, 105, 0.22)';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(x, y, S, S);
+            ctx.fillStyle = num === 100 ? '#78350f' : '#334155';
+            ctx.font = num === 100 ? '900 13px sans-serif' : '800 11.5px sans-serif';
+            ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+            ctx.fillText(String(num), x + 5, y + 4);
+            if (num === 100) {
+              ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.fillText('🏆', x + S / 2, y + S / 2 + 5);
+            }
+          }
+        }
+        // 3D Wooden Ladders with drop shadow
+        Object.entries(LADDERS).forEach(([a, b]) => {
+          const [x1, y1] = cellCenter(Number(a));
+          const [x2, y2] = cellCenter(Number(b));
+          const ang = Math.atan2(y2 - y1, x2 - x1);
+          const dx = Math.sin(ang) * 9, dy = -Math.cos(ang) * 9;
+          const steps = Math.max(4, Math.floor(Math.hypot(x2 - x1, y2 - y1) / 22));
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.32)'; ctx.shadowBlur = 5; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 3;
+          ctx.lineCap = 'round';
+          // Side rails (dark wood border + warm wood fill)
+          for (const [col, lw] of [['#713f12', 7], ['#d97706', 4.5], ['#fde68a', 1.4]]) {
+            ctx.strokeStyle = col; ctx.lineWidth = lw;
+            ctx.beginPath(); ctx.moveTo(x1 + dx, y1 + dy); ctx.lineTo(x2 + dx, y2 + dy); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x1 - dx, y1 - dy); ctx.lineTo(x2 - dx, y2 - dy); ctx.stroke();
+          }
+          // Rungs
+          for (let i = 1; i < steps; i++) {
+            const t = i / steps;
+            const mx = x1 + (x2 - x1) * t, my = y1 + (y2 - y1) * t;
+            ctx.strokeStyle = '#713f12'; ctx.lineWidth = 5.5;
+            ctx.beginPath(); ctx.moveTo(mx + dx, my + dy); ctx.lineTo(mx - dx, my - dy); ctx.stroke();
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(mx + dx, my + dy); ctx.lineTo(mx - dx, my - dy); ctx.stroke();
+          }
+          ctx.restore();
+        });
+        // Winding Scaly Illustrated Snakes
+        const SNAKE_COLORS = [['#16a34a','#14532d','#86efac'],['#dc2626','#7f1d1d','#fca5a5'],['#9333ea','#581c87','#d8b4fe'],['#ea580c','#7c2d12','#fdba74']];
+        Object.entries(SNAKES).forEach(([a, b], idx) => {
+          const [x1, y1] = cellCenter(Number(a));
+          const [x2, y2] = cellCenter(Number(b));
+          const [bodyC, darkC, spotC] = SNAKE_COLORS[idx % SNAKE_COLORS.length];
+          const midX = (x1 + x2) / 2, midY = (y1 + y2) / 2;
+          const cp1x = midX + (idx % 2 === 0 ? 48 : -48), cp1y = y1 + (y2 - y1) * 0.25;
+          const cp2x = midX + (idx % 2 === 0 ? -48 : 48), cp2y = y1 + (y2 - y1) * 0.75;
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.34)'; ctx.shadowBlur = 5; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 3;
+          ctx.lineCap = 'round';
+          // Outer outline
+          ctx.strokeStyle = darkC; ctx.lineWidth = 14;
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x2, y2); ctx.stroke();
+          // Main body
+          ctx.strokeStyle = bodyC; ctx.lineWidth = 10;
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x2, y2); ctx.stroke();
+          // Scale pattern dashes
+          ctx.setLineDash([4, 12]);
+          ctx.strokeStyle = spotC; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x2, y2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+          // Forked tongue
+          ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x1, y1 - 8); ctx.lineTo(x1, y1 - 15);
+          ctx.lineTo(x1 - 3, y1 - 19); ctx.moveTo(x1, y1 - 15); ctx.lineTo(x1 + 3, y1 - 19); ctx.stroke();
+          // Sculpted head
+          ctx.fillStyle = darkC; ctx.beginPath(); ctx.ellipse(x1, y1, 11.5, 9.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = bodyC; ctx.beginPath(); ctx.ellipse(x1, y1, 9.5, 7.5, 0, 0, Math.PI * 2); ctx.fill();
+          // Eyes
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath(); ctx.arc(x1 - 4, y1 - 2.5, 2.7, 0, Math.PI * 2); ctx.arc(x1 + 4, y1 - 2.5, 2.7, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(x1 - 4, y1 - 2.5, 1.3, 0, Math.PI * 2); ctx.arc(x1 + 4, y1 - 2.5, 1.3, 0, Math.PI * 2); ctx.fill();
+        });
+        // Glossy 3D Player Pawns
+        pos.forEach((p, i) => {
+          const [x, y] = cellCenter(p);
+          const ox = i === 0 ? -10 : 10, oy = 4;
+          ctx.beginPath(); ctx.ellipse(x + ox, y + oy + 8, 11, 6, 0, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fill();
+          const g = ctx.createRadialGradient(x + ox - 4, y + oy - 4, 2, x + ox, y + oy, 13);
+          if (i === 0) { g.addColorStop(0, '#7dd3fc'); g.addColorStop(0.5, '#0284c7'); g.addColorStop(1, '#0c4a6e'); }
+          else { g.addColorStop(0, '#f9a8d4'); g.addColorStop(0.5, '#db2777'); g.addColorStop(1, '#831843'); }
+          ctx.beginPath(); ctx.arc(x + ox, y + oy, 12.5, 0, Math.PI * 2);
+          ctx.fillStyle = g; ctx.fill();
+          ctx.lineWidth = 2.2; ctx.strokeStyle = '#fff'; ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.font = '900 11px sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(String(i + 1), x + ox, y + oy + 1);
+        });
+      }
+
+      function updateUI() {
+        document.getElementById('snakesP0Pos').textContent = pos[0];
+        document.getElementById('snakesP1Pos').textContent = pos[1];
+        document.getElementById('snakesP0Card').className = `p-2.5 rounded-xl ${turn === 0 ? 'bg-sky-500/25 border-2 border-sky-400' : 'bg-sky-500/10 border border-slate-700'} text-sky-200`;
+        document.getElementById('snakesP1Card').className = `p-2.5 rounded-xl ${turn === 1 ? 'bg-pink-500/25 border-2 border-pink-400' : 'bg-pink-500/10 border border-slate-700'} text-pink-200`;
+        document.getElementById('snakesRollBtn').disabled = busy || gameOver || !canControlPlayer(turn);
+        setTurnBadge(turn === 0 ? 'الدور: لاعب 1 (أزرق)' : 'الدور: لاعب 2 (وردي)', turn === 0 ? 'text-sky-300' : 'text-pink-300');
+      }
+
+      function handleRoll(forcedVal = null, isRemote = false) {
+        if (busy || gameOver) return;
+        if (!isRemote && !canControlPlayer(turn)) return;
+        const val = forcedVal ?? (1 + Math.floor(Math.random() * 6));
+        if (!isRemote && isOnlineConnected()) sendNet({ type: 'snakesRoll', val });
+        busy = true;
+        SFX.dice();
+        const diceEl = document.getElementById('snakesDice');
+        diceEl.classList.remove('dice-rolling'); void diceEl.offsetWidth; diceEl.classList.add('dice-rolling');
+        diceEl.textContent = DICE_FACE[val];
+
+        const cur = turn;
+        let next = pos[cur] + val;
+        if (next > 100) next = 100 - (next - 100);
+        let msg = `لاعب ${cur + 1} حصل على ${val} وتحرك إلى ${next}.`;
+        pos[cur] = next;
+        draw();
+
+        setTimeout(() => {
+          if (LADDERS[pos[cur]]) {
+            pos[cur] = LADDERS[pos[cur]];
+            SFX.ladder();
+            msg = `سلم! صعد لاعب ${cur + 1} إلى الخانة ${pos[cur]} 🪜`;
+          } else if (SNAKES[pos[cur]]) {
+            pos[cur] = SNAKES[pos[cur]];
+            SFX.snake();
+            msg = `ثعبان! نزل لاعب ${cur + 1} إلى الخانة ${pos[cur]} 🐍`;
+          }
+          document.getElementById('snakesMsg').textContent = msg;
+          draw();
+          if (pos[cur] === 100) {
+            gameOver = true;
+            SFX.win();
+            showModal('🏆', 'فوز في السلم والثعبان!', `مبروك! لاعب ${cur + 1} وصل للخانة 100!`, 'لعب جديد', () => restartCurrentGame(true));
+          } else {
+            turn = 1 - turn;
+          }
+          busy = false;
+          updateUI();
+          if (!gameOver && App.mode === 'bot' && turn === 1) {
+            setTimeout(() => handleRoll(), 600);
+          }
+        }, 420);
+      }
+
+      document.getElementById('snakesRollBtn').addEventListener('click', () => handleRoll());
+      return { init, handleRoll };
+    })();
+
+    // =========================================================================
+    // 4. BILLIARDS (8-Ball Pool) — Physics Canvas
+    // =========================================================================
+    const Pool = (() => {
+      const canvas = document.getElementById('poolCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = 800, H = 420, R = 11.5;
+      const POCKETS = [
+        [24, 24], [W/2, 18], [W-24, 24],
+        [24, H-24], [W/2, H-18], [W-24, H-24]
+      ];
+      const BALL_COLORS = {
+        0:'#ffffff', 1:'#facc15', 2:'#2563eb', 3:'#dc2626', 4:'#7e22ce',
+        5:'#f97316', 6:'#16a34a', 7:'#991b1b', 8:'#0f172a',
+        9:'#facc15', 10:'#2563eb', 11:'#dc2626', 12:'#7e22ce',
+        13:'#f97316', 14:'#16a34a', 15:'#991b1b'
+      };
+      let balls = [], turn = 0, moving = false, dragging = false, dragPos = null;
+      let groups = [null, null], scores = [0, 0], pottedThisShot = [], rafId = null, gameOver = false;
+
+      function init() {
+        balls = [{ id: 0, x: 210, y: H/2, vx: 0, vy: 0, out: false }];
+        const order = [1,9,2,10,8,3,11,4,12,5,13,6,14,7,15];
+        let k = 0;
+        const startX = 560, startY = H/2;
+        for (let col = 0; col < 5; col++) {
+          for (let row = 0; row <= col; row++) {
+            const x = startX + col * (R * 1.78);
+            const y = startY + (row - col / 2) * (R * 2.08);
+            balls.push({ id: order[k++], x, y, vx: 0, vy: 0, out: false });
+          }
+        }
+        turn = 0; moving = false; dragging = false; dragPos = null;
+        groups = [null, null]; scores = [0, 0]; pottedThisShot = []; gameOver = false;
+        updateUI();
+        stopLoop();
+        loop();
+      }
+
+      function stopLoop() { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } }
+
+      function updateUI() {
+        const gLabel = g => g === 'solid' ? 'سادة (1-7)' : g === 'stripe' ? 'مخطط (9-15)' : 'لم يتحدد';
+        document.getElementById('poolP0Group').textContent = gLabel(groups[0]);
+        document.getElementById('poolP1Group').textContent = gLabel(groups[1]);
+        document.getElementById('poolP0Score').textContent = scores[0];
+        document.getElementById('poolP1Score').textContent = scores[1];
+        setTurnBadge(turn === 0 ? 'الدور: لاعب 1' : 'الدور: لاعب 2', turn === 0 ? 'text-sky-300' : 'text-rose-300');
+      }
+
+      function stepPhysics() {
+        let anyMoving = false;
+        const active = balls.filter(b => !b.out);
+        for (const b of active) {
+          b.x += b.vx; b.y += b.vy;
+          b.vx *= 0.985; b.vy *= 0.985;
+          if (Math.hypot(b.vx, b.vy) < 0.08) { b.vx = 0; b.vy = 0; }
+          else anyMoving = true;
+
+          // Cushions
+          if (b.x - R < 26) { b.x = 26 + R; b.vx = Math.abs(b.vx) * 0.86; SFX.clack(); }
+          if (b.x + R > W - 26) { b.x = W - 26 - R; b.vx = -Math.abs(b.vx) * 0.86; SFX.clack(); }
+          if (b.y - R < 26) { b.y = 26 + R; b.vy = Math.abs(b.vy) * 0.86; SFX.clack(); }
+          if (b.y + R > H - 26) { b.y = H - 26 - R; b.vy = -Math.abs(b.vy) * 0.86; SFX.clack(); }
+
+          // Pockets
+          for (const [px, py] of POCKETS) {
+            if (Math.hypot(b.x - px, b.y - py) < 22) {
+              b.out = true; b.vx = 0; b.vy = 0;
+              pottedThisShot.push(b.id);
+              SFX.pocket();
+              break;
+            }
+          }
+        }
+        // Ball-to-ball collisions
+        for (let i = 0; i < active.length; i++) {
+          for (let j = i + 1; j < active.length; j++) {
+            const a = active[i], b = active[j];
+            if (a.out || b.out) continue;
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 0 && dist < R * 2) {
+              const nx = dx / dist, ny = dy / dist;
+              const overlap = (R * 2 - dist) / 2;
+              a.x -= nx * overlap; a.y -= ny * overlap;
+              b.x += nx * overlap; b.y += ny * overlap;
+              const dvx = a.vx - b.vx, dvy = a.vy - b.vy;
+              const rel = dvx * nx + dvy * ny;
+              if (rel > 0) {
+                a.vx -= rel * nx * 0.94; a.vy -= rel * ny * 0.94;
+                b.vx += rel * nx * 0.94; b.vy += rel * ny * 0.94;
+                if (rel > 0.7) SFX.clack();
+              }
+            }
+          }
+        }
+        if (moving && !anyMoving) {
+          moving = false;
+          endShot();
+        }
+      }
+
+      function endShot() {
+        const cue = balls.find(b => b.id === 0);
+        let scratch = pottedThisShot.includes(0);
+        if (scratch) { cue.out = false; cue.x = 210; cue.y = H/2; cue.vx = 0; cue.vy = 0; showToast('خطأ! دخلت الكرة البيضاء (Scratch)', 'warn'); }
+        const p8 = pottedThisShot.includes(8);
+        if (p8) {
+          gameOver = true;
+          const myGroup = groups[turn];
+          const remaining = myGroup ? balls.filter(b => !b.out && b.id !== 0 && b.id !== 8 && ((myGroup === 'solid') ? b.id < 8 : b.id > 8)).length : 1;
+          const winner = remaining === 0 ? turn : 1 - turn;
+          SFX.win();
+          showModal('🎱', 'نهاية مباراة البلياردو!', `فاز لاعب ${winner + 1}!`, 'لعب جديد', () => restartCurrentGame(true));
+          pottedThisShot = [];
+          return;
+        }
+        let scoredOwn = false;
+        for (const id of pottedThisShot) {
+          if (id === 0 || id === 8) continue;
+          const kind = id < 8 ? 'solid' : 'stripe';
+          if (!groups[turn]) {
+            groups[turn] = kind;
+            groups[1 - turn] = kind === 'solid' ? 'stripe' : 'solid';
+          }
+          if (groups[turn] === kind) { scores[turn]++; scoredOwn = true; }
+          else scores[1 - turn]++;
+        }
+        if (!scoredOwn || scratch) turn = 1 - turn;
+        pottedThisShot = [];
+        updateUI();
+        if (App.isHost && isOnlineConnected()) {
+          sendNet({ type: 'poolSync', state: { balls, turn, groups, scores } });
+        }
+        document.getElementById('poolStatus').textContent = `دور لاعب ${turn + 1} — اسحب للتصويب`;
+      }
+
+      function draw() {
+        // Rich mahogany wood border
+        const wg = ctx.createLinearGradient(0, 0, 0, H);
+        wg.addColorStop(0, '#5a2d0c'); wg.addColorStop(0.5, '#3b1c08'); wg.addColorStop(1, '#261104');
+        ctx.fillStyle = wg;
+        ctx.fillRect(0, 0, W, H);
+        // Brass corner plates
+        ctx.fillStyle = '#d4af37';
+        [[0,0],[W-42,0],[0,H-42],[W-42,H-42]].forEach(([x,y]) => {
+          ctx.fillRect(x, y, 42, 42);
+        });
+        // Inner wood cushion trim
+        ctx.fillStyle = '#0b3d24';
+        ctx.fillRect(20, 20, W - 40, H - 40);
+        // Tournament emerald felt with spotlight vignette
+        const grad = ctx.createRadialGradient(W/2, H/2, 40, W/2, H/2, 470);
+        grad.addColorStop(0, '#1ea866');
+        grad.addColorStop(0.65, '#137345');
+        grad.addColorStop(1, '#094025');
+        ctx.fillStyle = grad;
+        ctx.fillRect(26, 26, W - 52, H - 52);
+        // Inner rail shadow
+        ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 6;
+        ctx.strokeRect(26, 26, W - 52, H - 52);
+        // Baulk line & head/foot spots
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(210, 26); ctx.lineTo(210, H - 26); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.beginPath(); ctx.arc(210, H/2, 3.5, 0, Math.PI * 2); ctx.arc(560, H/2, 3.5, 0, Math.PI * 2); ctx.fill();
+        // Ivory diamond rail sights
+        ctx.fillStyle = '#fef3c7';
+        for (let i = 1; i <= 7; i++) {
+          if (i === 4) continue;
+          const dx = 26 + (W - 52) * (i / 8);
+          ctx.beginPath(); ctx.arc(dx, 11, 2.8, 0, Math.PI * 2); ctx.arc(dx, H - 11, 2.8, 0, Math.PI * 2); ctx.fill();
+        }
+        for (let j = 1; j <= 3; j++) {
+          const dy = 26 + (H - 52) * (j / 4);
+          ctx.beginPath(); ctx.arc(11, dy, 2.8, 0, Math.PI * 2); ctx.arc(W - 11, dy, 2.8, 0, Math.PI * 2); ctx.fill();
+        }
+        // Pockets with leather rims
+        for (const [px, py] of POCKETS) {
+          ctx.beginPath(); ctx.arc(px, py, 23, 0, Math.PI * 2); ctx.fillStyle = '#3b1c08'; ctx.fill();
+          ctx.beginPath(); ctx.arc(px, py, 19.5, 0, Math.PI * 2);
+          const pg = ctx.createRadialGradient(px, py, 3, px, py, 20);
+          pg.addColorStop(0, '#000000'); pg.addColorStop(1, '#1e293b');
+          ctx.fillStyle = pg; ctx.fill();
+        }
+        // Aim guide & tapered maple cue stick
+        const cue = balls.find(b => b.id === 0);
+        if (!moving && dragging && dragPos && cue && !cue.out && canControlPlayer(turn)) {
+          const dx = cue.x - dragPos.x, dy = cue.y - dragPos.y;
+          const dist = Math.hypot(dx, dy);
+          const len = Math.min(180, dist);
+          if (len > 8) {
+            const nx = dx / dist, ny = dy / dist;
+            ctx.setLineDash([8, 6]);
+            ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.moveTo(cue.x, cue.y); ctx.lineTo(cue.x + nx * (140 + len * 0.6), cue.y + ny * (140 + len * 0.6)); ctx.stroke();
+            ctx.setLineDash([]);
+            // Ghost ball indicator
+            ctx.beginPath(); ctx.arc(cue.x + nx * 130, cue.y + ny * 130, R - 1, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
+            // Tapered cue stick
+            const pull = 18 + len * 0.45;
+            const xTip = cue.x - nx * pull, yTip = cue.y - ny * pull;
+            const xEnd = cue.x - nx * (pull + 155), yEnd = cue.y - ny * (pull + 155);
+            ctx.save();
+            ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 4;
+            // Maple shaft
+            ctx.strokeStyle = '#f5d08a'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(xTip, yTip); ctx.lineTo(xEnd, yEnd); ctx.stroke();
+            // Dark butt wrap
+            ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 7.5;
+            ctx.beginPath(); ctx.moveTo(cue.x - nx * (pull + 100), cue.y - ny * (pull + 100)); ctx.lineTo(xEnd, yEnd); ctx.stroke();
+            // Blue chalk tip
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4.5;
+            ctx.beginPath(); ctx.moveTo(xTip, yTip); ctx.lineTo(cue.x - nx * (pull + 6), cue.y - ny * (pull + 6)); ctx.stroke();
+            ctx.restore();
+            // Power indicator bar
+            const pct = Math.min(1, dist / 180);
+            ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(W/2 - 90, H - 18, 180, 9);
+            const powCol = pct < 0.4 ? '#22c55e' : pct < 0.75 ? '#f59e0b' : '#ef4444';
+            ctx.fillStyle = powCol; ctx.fillRect(W/2 - 90, H - 18, 180 * pct, 9);
+          }
+        }
+        // Photorealistic 3D glossy billiard balls
+        for (const b of balls) {
+          if (b.out) continue;
+          // Contact shadow
+          ctx.beginPath(); ctx.ellipse(b.x + 2.5, b.y + 4, R, R * 0.85, 0, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.fill();
+
+          const baseCol = BALL_COLORS[b.id] || '#ffffff';
+          ctx.save();
+          ctx.beginPath(); ctx.arc(b.x, b.y, R, 0, Math.PI * 2); ctx.clip();
+          // Main solid ball color
+          ctx.fillStyle = baseCol;
+          ctx.fillRect(b.x - R, b.y - R, R * 2, R * 2);
+          // Stripe band
+          if (b.id > 8) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(b.x - R, b.y - R, R * 2, 5.2);
+            ctx.fillRect(b.x - R, b.y + R - 5.2, R * 2, 5.2);
+          }
+          // 3D sphere shading overlay
+          const sh = ctx.createRadialGradient(b.x - 4, b.y - 4, 1, b.x, b.y, R);
+          sh.addColorStop(0, 'rgba(255,255,255,0.42)');
+          sh.addColorStop(0.5, 'rgba(255,255,255,0)');
+          sh.addColorStop(1, 'rgba(0,0,0,0.52)');
+          ctx.fillStyle = sh;
+          ctx.fillRect(b.x - R, b.y - R, R * 2, R * 2);
+          ctx.restore();
+
+          // Number badge
+          if (b.id !== 0) {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(b.x, b.y, 5.4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '900 7.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(String(b.id), b.x, b.y + 0.5);
+          }
+          // Glossy specular highlight orb
+          ctx.beginPath(); ctx.ellipse(b.x - 3.8, b.y - 4.2, 3.2, 2.0, -0.6, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,255,255,0.72)'; ctx.fill();
+        }
+      }
+
+      let needsDraw = true;
+      function loop() {
+        if (moving) {
+          stepPhysics();
+          draw();
+        } else if (dragging || needsDraw) {
+          draw();
+          needsDraw = false;
+        }
+        rafId = requestAnimationFrame(loop);
+      }
+
+      function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const pt = e.touches ? e.touches[0] : e;
+        return { x: (pt.clientX - rect.left) * (W / rect.width), y: (pt.clientY - rect.top) * (H / rect.height) };
+      }
+
+      function shoot(vx, vy, isRemote = false) {
+        const cue = balls.find(b => b.id === 0);
+        if (!cue || cue.out) return;
+        cue.vx = vx; cue.vy = vy;
+        moving = true; pottedThisShot = [];
+        SFX.clack();
+        if (!isRemote && isOnlineConnected()) sendNet({ type: 'poolShot', vx, vy });
+      }
+
+      const startDrag = (e) => {
+        if (moving || gameOver || !canControlPlayer(turn)) return;
+        dragging = true; dragPos = getPos(e);
+      };
+      const moveDrag = (e) => { if (!dragging) return; dragPos = getPos(e); e.preventDefault(); };
+      const endDrag = () => {
+        if (!dragging || !dragPos) { dragging = false; return; }
+        dragging = false;
+        const cue = balls.find(b => b.id === 0);
+        const dx = cue.x - dragPos.x, dy = cue.y - dragPos.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 10) {
+          const power = Math.min(18, d * 0.14);
+          shoot((dx / d) * power, (dy / d) * power, false);
+        }
+        dragPos = null;
+        needsDraw = true;
+      };
+
+      canvas.addEventListener('mousedown', startDrag);
+      window.addEventListener('mousemove', moveDrag);
+      window.addEventListener('mouseup', endDrag);
+      canvas.addEventListener('touchstart', startDrag, { passive: true });
+      canvas.addEventListener('touchmove', moveDrag, { passive: false });
+      canvas.addEventListener('touchend', endDrag);
+
+      return {
+        init, stopLoop,
+        applyRemoteShot: (vx, vy) => shoot(vx, vy, true),
+        applySync: (st) => { balls = st.balls; turn = st.turn; groups = st.groups; scores = st.scores; updateUI(); }
+      };
+    })();
+
+    // =========================================================================
+    // 5. CARDS — EGYPTIAN BASRA (الكوتشينة / البصرة المصرية)
+    // =========================================================================
+    const Cards = (() => {
+      const SUITS = [
+        { s: '♠', name: 's', red: false },
+        { s: '♥', name: 'h', red: true },
+        { s: '♦', name: 'd', red: true },
+        { s: '♣', name: 'c', red: false }
+      ];
+      const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+      let deck = [], hands = [[], []], table = [], piles = [[], []], basras = [0, 0], turn = 0, lastCapturer = 0, gameOver = false;
+
+      const cardVal = (r) => r === 'A' ? 1 : (['J','Q','K'].includes(r) ? 0 : parseInt(r, 10));
+      const isSweepCard = (c) => c.r === 'J' || (c.r === '7' && c.s === '♦');
+
+      function makeDeck() {
+        const d = [];
+        for (const st of SUITS) for (const r of RANKS) d.push({ r, s: st.s, red: st.red });
+        for (let i = d.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [d[i], d[j]] = [d[j], d[i]];
+        }
+        return d;
+      }
+
+      function init() {
+        if (App.mode === 'online' && !App.isHost) {
+          document.getElementById('cardMsg').textContent = 'في انتظار المضيف لتوزيع الورق...';
+          return;
+        }
+        deck = makeDeck(); hands = [[], []]; table = []; piles = [[], []]; basras = [0, 0]; turn = 0; lastCapturer = 0; gameOver = false;
+        // Deal 4 to table (try avoiding starting Jack/7♦)
+        for (let i = 0; i < 4; i++) table.push(deck.pop());
+        dealHands();
+        render();
+        syncState();
+      }
+
+      function dealHands() {
+        for (let i = 0; i < 4; i++) {
+          if (deck.length) hands[0].push(deck.pop());
+          if (deck.length) hands[1].push(deck.pop());
+        }
+      }
+
+      function syncState() {
+        if (isOnlineConnected()) sendNet({ type: 'cardsSync', state: { deck, hands, table, piles, basras, turn, lastCapturer, gameOver } });
+      }
+
+      function findCaptures(card, tbl) {
+        if (isSweepCard(card)) return tbl.map((_, i) => i);
+        const targetVal = cardVal(card.r);
+        const captured = new Set();
+        // Exact rank match
+        tbl.forEach((tc, i) => { if (tc.r === card.r) captured.add(i); });
+        // Sum subsets for numeric cards 2..10
+        if (targetVal >= 2 && targetVal <= 10) {
+          const avail = tbl.map((c, i) => ({ v: cardVal(c.r), i })).filter(x => x.v > 0 && x.v < targetVal);
+          function subset(idx, sum, chosen) {
+            if (sum === targetVal) { chosen.forEach(c => captured.add(c)); return; }
+            if (idx >= avail.length || sum > targetVal) return;
+            subset(idx + 1, sum + avail[idx].v, [...chosen, avail[idx].i]);
+            subset(idx + 1, sum, chosen);
+          }
+          subset(0, 0, []);
+        }
+        return Array.from(captured);
+      }
+
+      function playCard(pIdx, cardIdx, isRemote = false) {
+        if (gameOver || pIdx !== turn) return;
+        if (!isRemote && !canControlPlayer(pIdx)) return;
+        const card = hands[pIdx].splice(cardIdx, 1)[0];
+        if (!card) return;
+        SFX.card();
+
+        const caps = findCaptures(card, table);
+        if (caps.length > 0) {
+          const capCards = caps.map(i => table[i]);
+          const remaining = table.filter((_, i) => !caps.includes(i));
+          const isBasra = remaining.length === 0 && !isSweepCard(card) && !(card.r === 'J');
+          piles[pIdx].push(card, ...capCards);
+          table = remaining;
+          lastCapturer = pIdx;
+          if (isBasra) {
+            basras[pIdx]++;
+            SFX.basra();
+            document.getElementById('cardMsg').textContent = `بصرة! لاعب ${pIdx + 1} مسح الأرض وكسب +10 نقاط 🎉`;
+          } else {
+            document.getElementById('cardMsg').textContent = `لاعب ${pIdx + 1} أكل ${capCards.length} ورقات بـ ${card.r}${card.s}`;
+          }
+        } else {
+          table.push(card);
+          document.getElementById('cardMsg').textContent = `لاعب ${pIdx + 1} نزل ${card.r}${card.s} على الأرض`;
+        }
+
+        turn = 1 - turn;
+        if (hands[0].length === 0 && hands[1].length === 0) {
+          if (deck.length > 0) {
+            dealHands();
+          } else {
+            // Game over — remaining table cards go to last capturer
+            if (table.length) { piles[lastCapturer].push(...table); table = []; }
+            gameOver = true;
+            const s0 = piles[0].length > piles[1].length ? 30 : 0;
+            const s1 = piles[1].length > piles[0].length ? 30 : 0;
+            const total0 = s0 + basras[0] * 10;
+            const total1 = s1 + basras[1] * 10;
+            SFX.win();
+            const winner = total0 > total1 ? 'لاعب 1' : total1 > total0 ? 'لاعب 2' : 'تعادل!';
+            showModal('🃏', 'انتهى الدور!', `النتيجة: لاعب 1 (${total0} نقطة) — لاعب 2 (${total1} نقطة). الفائز: ${winner}`, 'دور جديد', () => restartCurrentGame(true));
+          }
+        }
+        render();
+        syncState();
+
+        if (!gameOver && App.mode === 'bot' && turn === 1) {
+          setTimeout(botPlay, 650);
+        }
+      }
+
+      function botPlay() {
+        if (gameOver || turn !== 1 || !hands[1].length) return;
+        let bestIdx = 0, bestCap = -1;
+        hands[1].forEach((c, i) => {
+          const n = findCaptures(c, table).length;
+          if (n > bestCap) { bestCap = n; bestIdx = i; }
+        });
+        playCard(1, bestIdx, false);
+      }
+
+      function cardEl(c, faceDown = false, onClick = null) {
+        const d = document.createElement('div');
+        if (faceDown) {
+          d.className = 'playing-card card-back';
+          return d;
+        }
+        const sweep = isSweepCard(c);
+        d.className = `playing-card ${c.red ? 'card-red' : 'card-black'} ${sweep ? 'special-sweep' : ''}`;
+        const corner = `<div class="flex flex-col items-center leading-none font-black text-[11px] sm:text-xs"><span>${c.r}</span><span class="text-[10px]">${c.s}</span></div>`;
+        let center = '';
+        if (['J','Q','K'].includes(c.r)) {
+          const icon = c.r === 'K' ? '👑' : c.r === 'Q' ? '♛' : '⚔️';
+          center = `<div class="card-court-badge"><span>${icon}</span><span class="text-[9px] font-black">${c.r === 'J' ? 'ولد' : c.r === 'Q' ? 'بنت' : 'شايب'}</span></div>`;
+        } else if (c.r === 'A') {
+          center = `<div class="flex-1 flex items-center justify-center text-3xl sm:text-4xl drop-shadow-sm">${c.s}</div>`;
+        } else {
+          const n = parseInt(c.r, 10);
+          const cols = n <= 3 ? 1 : 2;
+          const pips = Array.from({ length: n }, () => `<span>${c.s}</span>`).join('');
+          center = `<div class="card-pips" style="grid-template-columns: repeat(${cols}, minmax(0, 1fr));">${pips}</div>`;
+        }
+        const badge = sweep ? `<span class="absolute top-1 left-1 text-[8px] bg-amber-400 text-amber-950 font-black px-1 rounded">كسر</span>` : '';
+        d.innerHTML = `${badge}<div class="flex justify-start">${corner}</div>${center}<div class="flex justify-end rotate-180">${corner}</div>`;
+        if (onClick) d.addEventListener('click', onClick);
+        return d;
+      }
+
+      function render() {
+        const h0 = document.getElementById('cardHand0');
+        const h1 = document.getElementById('cardHand1');
+        const tbl = document.getElementById('cardTable');
+        h0.innerHTML = ''; h1.innerHTML = ''; tbl.innerHTML = '';
+
+        const show0 = App.mode !== 'online' || App.myPlayerIdx === 0;
+        const show1 = App.mode === 'local' || (App.mode === 'online' && App.myPlayerIdx === 1);
+
+        hands[0].forEach((c, i) => h0.appendChild(cardEl(c, !show0, () => playCard(0, i, false))));
+        hands[1].forEach((c, i) => h1.appendChild(cardEl(c, !show1, () => playCard(1, i, false))));
+        table.forEach(c => tbl.appendChild(cardEl(c, false, null)));
+
+        document.getElementById('cardP0Count').textContent = piles[0].length;
+        document.getElementById('cardP1Count').textContent = piles[1].length;
+        document.getElementById('cardP0Basra').textContent = basras[0];
+        document.getElementById('cardP1Basra').textContent = basras[1];
+        document.getElementById('cardP0Score').textContent = basras[0] * 10 + (piles[0].length > piles[1].length ? 30 : 0);
+        document.getElementById('cardP1Score').textContent = basras[1] * 10 + (piles[1].length > piles[0].length ? 30 : 0);
+        document.getElementById('cardDeckCount').textContent = deck.length;
+        setTurnBadge(turn === 0 ? 'الدور: لاعب 1' : 'الدور: لاعب 2', turn === 0 ? 'text-sky-300' : 'text-rose-300');
+      }
+
+      return {
+        init,
+        applySync: (st) => {
+          deck = st.deck; hands = st.hands; table = st.table; piles = st.piles;
+          basras = st.basras; turn = st.turn; lastCapturer = st.lastCapturer; gameOver = st.gameOver;
+          render();
+        }
+      };
+    })();
+
+
+    // =========================================================================
+    // 6. CHECKERS (الداما) — 3D Pieces, Jumps, King Promotion & AI
+    // =========================================================================
+    const Checkers = (() => {
+      const canvas = document.getElementById('checkersCanvas');
+      const ctx = canvas.getContext('2d');
+      const S = 70; // 560 / 8
+      // 0 = empty, 1 = red man, 2 = red king, -1 = black man, -2 = black king
+      let board = [], turn = 0, selected = null, moves = [], gameOver = false;
+
+      function init() {
+        board = Array.from({ length: 8 }, () => Array(8).fill(0));
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) board[r][c] = -1;
+        for (let r = 5; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) board[r][c] = 1;
+        turn = 0; selected = null; moves = []; gameOver = false;
+        draw(); updateUI();
+        if (App.isHost && isOnlineConnected()) sync();
+      }
+
+      function sync() {
+        if (isOnlineConnected()) sendNet({ type: 'checkersSync', state: { board, turn, gameOver } });
+      }
+
+      const ownerOf = (v) => v > 0 ? 0 : v < 0 ? 1 : -1;
+
+      function getMoves(r, c) {
+        const v = board[r][c]; if (!v) return [];
+        const p = ownerOf(v);
+        const isK = Math.abs(v) === 2;
+        const dirs = [];
+        if (p === 0 || isK) dirs.push([-1, -1], [-1, 1]);
+        if (p === 1 || isK) dirs.push([1, -1], [1, 1]);
+        const res = [];
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+            if (board[nr][nc] === 0) res.push({ tr: nr, tc: nc, cap: null });
+            else if (ownerOf(board[nr][nc]) === 1 - p) {
+              const jr = nr + dr, jc = nc + dc;
+              if (jr >= 0 && jr < 8 && jc >= 0 && jc < 8 && board[jr][jc] === 0) {
+                res.push({ tr: jr, tc: jc, cap: [nr, nc] });
+              }
+            }
+          }
+        }
+        return res;
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, 560, 560);
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const light = (r + c) % 2 === 0;
+            ctx.fillStyle = light ? '#f0dcc0' : '#7b4f2e';
+            ctx.fillRect(c * S, r * S, S, S);
+            if (selected && selected[0] === r && selected[1] === c) {
+              ctx.fillStyle = 'rgba(250,204,21,0.5)'; ctx.fillRect(c * S, r * S, S, S);
+            }
+            const mv = moves.find(m => m.tr === r && m.tc === c);
+            if (mv) {
+              ctx.beginPath(); ctx.arc(c * S + S / 2, r * S + S / 2, mv.cap ? 22 : 11, 0, Math.PI * 2);
+              if (mv.cap) { ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4; ctx.stroke(); }
+              else { ctx.fillStyle = 'rgba(16,185,129,0.8)'; ctx.fill(); }
+            }
+            const v = board[r][c];
+            if (v) {
+              const cx = c * S + S / 2, cy = r * S + S / 2;
+              ctx.beginPath(); ctx.ellipse(cx, cy + 5, 24, 20, 0, 0, Math.PI * 2);
+              ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fill();
+              const g = ctx.createRadialGradient(cx - 7, cy - 7, 3, cx, cy, 24);
+              if (v > 0) { g.addColorStop(0, '#fca5a5'); g.addColorStop(0.5, '#dc2626'); g.addColorStop(1, '#7f1d1d'); }
+              else { g.addColorStop(0, '#64748b'); g.addColorStop(0.5, '#1e293b'); g.addColorStop(1, '#020617'); }
+              ctx.beginPath(); ctx.arc(cx, cy, 23, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+              ctx.lineWidth = 2.5; ctx.strokeStyle = Math.abs(v) === 2 ? '#facc15' : '#ffffff88'; ctx.stroke();
+              ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.stroke();
+              if (Math.abs(v) === 2) {
+                ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText('👑', cx, cy + 1);
+              }
+            }
+          }
+        }
+      }
+
+      function updateUI() {
+        let c0 = 0, c1 = 0;
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          if (board[r][c] > 0) c0++;
+          if (board[r][c] < 0) c1++;
+        }
+        document.getElementById('chkP0Count').textContent = c0;
+        document.getElementById('chkP1Count').textContent = c1;
+        setTurnBadge(turn === 0 ? 'الدور: الأحمر (لاعب 1)' : 'الدور: الأسود (لاعب 2)', turn === 0 ? 'text-rose-300' : 'text-slate-200');
+        if (!gameOver && (c0 === 0 || c1 === 0)) {
+          gameOver = true; SFX.win();
+          showModal('🏆', 'فوز في الداما!', c0 === 0 ? 'فاز الأسود (لاعب 2)!' : 'فاز الأحمر (لاعب 1)!', 'لعب جديد', () => restartCurrentGame(true));
+        }
+      }
+
+      function executeMove(fr, fc, m) {
+        let v = board[fr][fc];
+        board[m.tr][m.tc] = v; board[fr][fc] = 0;
+        if (m.cap) { board[m.cap[0]][m.cap[1]] = 0; SFX.capture(); }
+        else SFX.move();
+        if (v === 1 && m.tr === 0) board[m.tr][m.tc] = 2;
+        if (v === -1 && m.tr === 7) board[m.tr][m.tc] = -2;
+        selected = null; moves = [];
+        turn = 1 - turn;
+        draw(); updateUI(); sync();
+        if (!gameOver && App.mode === 'bot' && turn === 1) setTimeout(botMove, 450);
+      }
+
+      function botMove() {
+        if (gameOver || turn !== 1) return;
+        const all = [];
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          if (board[r][c] < 0) {
+            for (const m of getMoves(r, c)) all.push({ fr: r, fc: c, m, score: m.cap ? 10 : Math.random() });
+          }
+        }
+        if (!all.length) return;
+        all.sort((a, b) => b.score - a.score);
+        executeMove(all[0].fr, all[0].fc, all[0].m);
+      }
+
+      canvas.addEventListener('click', (e) => {
+        if (gameOver || !canControlPlayer(turn)) return;
+        const rect = canvas.getBoundingClientRect();
+        const c = Math.floor((e.clientX - rect.left) * (8 / rect.width));
+        const r = Math.floor((e.clientY - rect.top) * (8 / rect.height));
+        if (r < 0 || r >= 8 || c < 0 || c >= 8) return;
+        const mv = moves.find(m => m.tr === r && m.tc === c);
+        if (selected && mv) { executeMove(selected[0], selected[1], mv); return; }
+        if (ownerOf(board[r][c]) === turn) {
+          selected = [r, c]; moves = getMoves(r, c); SFX.click();
+        } else { selected = null; moves = []; }
+        draw();
+      });
+
+      return {
+        init,
+        applySync: (st) => { board = st.board; turn = st.turn; gameOver = st.gameOver; selected = null; moves = []; draw(); updateUI(); }
+      };
+    })();
+
+    // =========================================================================
+    // 7. CONNECT 4 (كونكت 4) — Glossy Arcade Rack & Winning Line
+    // =========================================================================
+    const Connect4 = (() => {
+      const canvas = document.getElementById('c4Canvas');
+      const ctx = canvas.getContext('2d');
+      const ROWS = 6, COLS = 7, CELL = 80;
+      let grid = [], turn = 0, scores = [0, 0], winCells = [], gameOver = false;
+
+      function init() {
+        grid = Array.from({ length: ROWS }, () => Array(COLS).fill(-1));
+        turn = 0; winCells = []; gameOver = false;
+        document.getElementById('c4Msg').textContent = 'اضغط على أي عمود لإسقاط القرص';
+        draw(); updateUI();
+      }
+
+      function checkWin(p) {
+        const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+          if (grid[r][c] !== p) continue;
+          for (const [dr, dc] of dirs) {
+            const cells = [[r, c]];
+            for (let k = 1; k < 4; k++) {
+              const nr = r + dr * k, nc = c + dc * k;
+              if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && grid[nr][nc] === p) cells.push([nr, nc]);
+            }
+            if (cells.length === 4) return cells;
+          }
+        }
+        return null;
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, 560, 480);
+        const bg = ctx.createLinearGradient(0, 0, 0, 480);
+        bg.addColorStop(0, '#1d4ed8'); bg.addColorStop(1, '#1e3a8a');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 560, 480);
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const cx = c * CELL + CELL / 2, cy = r * CELL + CELL / 2;
+            const v = grid[r][c];
+            const isWin = winCells.some(([wr, wc]) => wr === r && wc === c);
+            ctx.beginPath(); ctx.arc(cx, cy, 31, 0, Math.PI * 2);
+            if (v === -1) {
+              ctx.fillStyle = '#0f172a'; ctx.fill();
+              ctx.strokeStyle = 'rgba(147,197,253,0.3)'; ctx.lineWidth = 2; ctx.stroke();
+            } else {
+              const g = ctx.createRadialGradient(cx - 8, cy - 8, 4, cx, cy, 31);
+              if (v === 0) { g.addColorStop(0, '#fca5a5'); g.addColorStop(0.5, '#ef4444'); g.addColorStop(1, '#7f1d1d'); }
+              else { g.addColorStop(0, '#fef08a'); g.addColorStop(0.5, '#f59e0b'); g.addColorStop(1, '#92400e'); }
+              ctx.fillStyle = g; ctx.fill();
+              ctx.lineWidth = isWin ? 5 : 2; ctx.strokeStyle = isWin ? '#ffffff' : 'rgba(0,0,0,0.28)'; ctx.stroke();
+            }
+          }
+        }
+      }
+
+      function updateUI() {
+        document.getElementById('c4Score0').textContent = scores[0];
+        document.getElementById('c4Score1').textContent = scores[1];
+        setTurnBadge(turn === 0 ? 'الدور: 🔴 لاعب 1' : 'الدور: 🟡 لاعب 2', turn === 0 ? 'text-rose-300' : 'text-amber-300');
+      }
+
+      function dropCol(col, isRemote = false) {
+        if (gameOver || col < 0 || col >= COLS) return;
+        if (!isRemote && !canControlPlayer(turn)) return;
+        let row = -1;
+        for (let r = ROWS - 1; r >= 0; r--) if (grid[r][col] === -1) { row = r; break; }
+        if (row === -1) return;
+        if (!isRemote && isOnlineConnected()) sendNet({ type: 'c4Drop', col });
+
+        grid[row][col] = turn;
+        SFX.move();
+        const w = checkWin(turn);
+        if (w) {
+          winCells = w; gameOver = true; scores[turn]++;
+          SFX.win();
+          draw(); updateUI();
+          showModal('🏆', 'أربع في صف!', `فاز لاعب ${turn + 1}!`, 'لعب جديد', () => restartCurrentGame(true));
+          return;
+        }
+        if (grid[0].every(v => v !== -1)) {
+          gameOver = true; draw();
+          showModal('🤝', 'تعادل!', 'اللوحة امتلأت بدون فائز.', 'لعب جديد', () => restartCurrentGame(true));
+          return;
+        }
+        turn = 1 - turn;
+        draw(); updateUI();
+        if (!gameOver && App.mode === 'bot' && turn === 1) {
+          setTimeout(() => {
+            const avail = [];
+            for (let c = 0; c < COLS; c++) if (grid[0][c] === -1) avail.push(c);
+            if (avail.length) dropCol(avail[Math.floor(Math.random() * avail.length)], false);
+          }, 420);
+        }
+      }
+
+      canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const col = Math.floor((e.clientX - rect.left) * (COLS / rect.width));
+        dropCol(col, false);
+      });
+
+      return { init, dropCol };
+    })();
+
+    // =========================================================================
+    // 8. TIC-TAC-TOE (إكس أو X-O نيون)
+    // =========================================================================
+    const XO = (() => {
+      const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+      let cells = [], turn = 0, scores = { x: 0, o: 0, d: 0 }, winLine = [], gameOver = false;
+
+      function init() {
+        cells = Array(9).fill(null); turn = 0; winLine = []; gameOver = false;
+        render();
+      }
+
+      function checkWin(mark) {
+        for (const l of LINES) if (l.every(i => cells[i] === mark)) return l;
+        return null;
+      }
+
+      function playCell(idx, isRemote = false) {
+        if (gameOver || cells[idx]) return;
+        if (!isRemote && !canControlPlayer(turn)) return;
+        if (!isRemote && isOnlineConnected()) sendNet({ type: 'xoMove', idx });
+        const mark = turn === 0 ? 'X' : 'O';
+        cells[idx] = mark;
+        SFX.click();
+        const w = checkWin(mark);
+        if (w) {
+          winLine = w; gameOver = true;
+          if (mark === 'X') scores.x++; else scores.o++;
+          SFX.win(); render();
+          showModal('🏆', `فاز ${mark}!`, `مبروك الفوز لـ ${mark === 'X' ? 'لاعب 1' : 'لاعب 2'}!`, 'جولة جديدة', () => restartCurrentGame(true));
+          return;
+        }
+        if (cells.every(Boolean)) {
+          gameOver = true; scores.d++; render();
+          showModal('🤝', 'تعادل!', 'جولة قوية بدون فائز.', 'جولة جديدة', () => restartCurrentGame(true));
+          return;
+        }
+        turn = 1 - turn;
+        render();
+        if (!gameOver && App.mode === 'bot' && turn === 1) {
+          setTimeout(botMove, 360);
+        }
+      }
+
+      function botMove() {
+        if (gameOver || turn !== 1) return;
+        const empty = cells.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+        if (!empty.length) return;
+        // Win if possible, block X, else center/random
+        for (const i of empty) { cells[i] = 'O'; if (checkWin('O')) { cells[i] = null; playCell(i, false); return; } cells[i] = null; }
+        for (const i of empty) { cells[i] = 'X'; if (checkWin('X')) { cells[i] = null; playCell(i, false); return; } cells[i] = null; }
+        const pick = empty.includes(4) ? 4 : empty[Math.floor(Math.random() * empty.length)];
+        playCell(pick, false);
+      }
+
+      function render() {
+        const board = document.getElementById('xoBoard');
+        board.innerHTML = '';
+        cells.forEach((v, i) => {
+          const btn = document.createElement('button');
+          const isW = winLine.includes(i);
+          btn.className = `w-full h-full min-w-0 min-h-0 overflow-hidden leading-none rounded-2xl flex items-center justify-center text-5xl sm:text-6xl font-black transition-colors active:scale-95 border ${
+            isW ? 'bg-emerald-500/30 border-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.5)]'
+                : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700'
+          }`;
+          if (v === 'X') { btn.textContent = 'X'; btn.style.color = '#22d3ee'; btn.style.textShadow = '0 0 18px rgba(34,211,238,0.8)'; }
+          if (v === 'O') { btn.textContent = 'O'; btn.style.color = '#e879f9'; btn.style.textShadow = '0 0 18px rgba(232,121,249,0.8)'; }
+          btn.addEventListener('click', () => playCell(i, false));
+          board.appendChild(btn);
+        });
+        document.getElementById('xoScoreX').textContent = scores.x;
+        document.getElementById('xoScoreO').textContent = scores.o;
+        document.getElementById('xoScoreD').textContent = scores.d;
+        setTurnBadge(turn === 0 ? 'الدور: X (لاعب 1)' : 'الدور: O (لاعب 2)', turn === 0 ? 'text-cyan-300' : 'text-fuchsia-300');
+      }
+
+      return { init, playCell };
+    })();
+
+
+    // =========================================================================
+    // 9. TRIPLE X-O (3 PLAYERS, 5x5) — X, O, △ (First to 3 in a row wins!)
+    // =========================================================================
+    const XO3 = (() => {
+      const N = 5;
+      const MARKS = ['X', 'O', '△'];
+      const COLORS = ['#22d3ee', '#e879f9', '#fbbf24'];
+      const NAMES = ['X (لاعب 1)', 'O (لاعب 2)', '△ (لاعب 3)'];
+      let cells = [], turn = 0, scores = [0, 0, 0], winLine = [], gameOver = false;
+
+      function init() {
+        cells = Array(N * N).fill(-1);
+        turn = 0; winLine = []; gameOver = false;
+        render();
+      }
+
+      function checkWin(p) {
+        const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+        for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+          if (cells[r * N + c] !== p) continue;
+          for (const [dr, dc] of dirs) {
+            const line = [r * N + c];
+            for (let k = 1; k < 3; k++) {
+              const nr = r + dr * k, nc = c + dc * k;
+              if (nr >= 0 && nr < N && nc >= 0 && nc < N && cells[nr * N + nc] === p) line.push(nr * N + nc);
+            }
+            if (line.length === 3) return line;
+          }
+        }
+        return null;
+      }
+
+      function canPlay(p) {
+        if (App.mode === 'local') return true;
+        if (App.mode === 'bot') return p === 0;
+        return true; // 3-player online fallback shares turn smoothly
+      }
+
+      function playCell(idx, isRemote = false) {
+        if (gameOver || cells[idx] !== -1) return;
+        if (!isRemote && !canPlay(turn)) return;
+        if (!isRemote && isOnlineConnected()) sendNet({ type: 'xo3Move', idx });
+        const cur = turn;
+        cells[idx] = cur;
+        SFX.click();
+        const w = checkWin(cur);
+        if (w) {
+          winLine = w; gameOver = true; scores[cur]++;
+          SFX.win(); render();
+          showModal('🏆', `فاز ${NAMES[cur]}!`, `مبروك! جمع 3 رموز متتالية من ${MARKS[cur]}.`, 'جولة جديدة', () => restartCurrentGame(true));
+          return;
+        }
+        if (cells.every(v => v !== -1)) {
+          gameOver = true; render();
+          showModal('🤝', 'تعادل ثلاثي!', 'امتلأت اللوحة بدون فائز.', 'جولة جديدة', () => restartCurrentGame(true));
+          return;
+        }
+        turn = (turn + 1) % 3;
+        render();
+        if (!gameOver && App.mode === 'bot' && turn !== 0) {
+          setTimeout(botMove, 380);
+        }
+      }
+
+      function botMove() {
+        if (gameOver || turn === 0) return;
+        const empty = cells.map((v, i) => v === -1 ? i : -1).filter(i => i >= 0);
+        if (!empty.length) return;
+        // Win if possible
+        for (const i of empty) { cells[i] = turn; if (checkWin(turn)) { cells[i] = -1; playCell(i, false); return; } cells[i] = -1; }
+        // Block next threat
+        for (const opp of [0, 1, 2]) {
+          if (opp === turn) continue;
+          for (const i of empty) { cells[i] = opp; if (checkWin(opp)) { cells[i] = -1; playCell(i, false); return; } cells[i] = -1; }
+        }
+        playCell(empty[Math.floor(Math.random() * empty.length)], false);
+      }
+
+      function render() {
+        const board = document.getElementById('xo3Board');
+        board.innerHTML = '';
+        cells.forEach((v, i) => {
+          const btn = document.createElement('button');
+          const isW = winLine.includes(i);
+          btn.className = `w-full h-full min-w-0 min-h-0 overflow-hidden leading-none rounded-xl flex items-center justify-center text-2xl sm:text-4xl font-black transition-colors active:scale-95 border ${
+            isW ? 'bg-emerald-500/35 border-emerald-400 shadow-[0_0_16px_rgba(16,185,129,0.6)]'
+                : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700'
+          }`;
+          if (v >= 0) {
+            btn.textContent = MARKS[v];
+            btn.style.color = COLORS[v];
+            btn.style.textShadow = `0 0 14px ${COLORS[v]}aa`;
+          }
+          btn.addEventListener('click', () => playCell(i, false));
+          board.appendChild(btn);
+        });
+        document.getElementById('xo3S0').textContent = scores[0];
+        document.getElementById('xo3S1').textContent = scores[1];
+        document.getElementById('xo3S2').textContent = scores[2];
+        const cls = turn === 0 ? 'text-cyan-300' : turn === 1 ? 'text-fuchsia-300' : 'text-amber-300';
+        setTurnBadge(`الدور: ${NAMES[turn]}`, cls);
+      }
+
+      return { init, playCell };
+    })();
+
+    // =========================================================================
+    // 10. 3-PLAYER ROCKET RACE (سباق الصواريخ الثلاثي — 30 Steps)
+    // =========================================================================
+    const Race3 = (() => {
+      const canvas = document.getElementById('race3Canvas');
+      const ctx = canvas.getContext('2d');
+      const GOAL = 30;
+      const BOOSTS = new Set([5, 12, 20, 25]);
+      const TRAPS = new Set([8, 15, 22, 28]);
+      const BONUS = new Set([10, 18]);
+      const DICE_FACE = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+      const COLORS = ['#f43f5e', '#38bdf8', '#fbbf24'];
+      const NAMES = ['لاعب 1 (أحمر)', 'لاعب 2 (أزرق)', 'لاعب 3 (ذهبي)'];
+      let pos = [0, 0, 0], turn = 0, busy = false, gameOver = false;
+
+      function init() {
+        pos = [0, 0, 0]; turn = 0; busy = false; gameOver = false;
+        document.getElementById('race3Dice').textContent = '⚀';
+        document.getElementById('race3Msg').textContent = '⚡ بوست سرعة (+3 خطوات) | 💥 فخ (-2 خطوة) | 🎲 رمية إضافية مجانية!';
+        draw(); updateUI();
+      }
+
+      function draw() {
+        const W = 780, H = 330;
+        ctx.clearRect(0, 0, W, H);
+        // Starry space track background
+        const bg = ctx.createLinearGradient(0, 0, W, 0);
+        bg.addColorStop(0, '#0f172a'); bg.addColorStop(0.5, '#1e1b4b'); bg.addColorStop(1, '#064e3b');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+        // Subtle stars
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        for (let i = 0; i < 36; i++) {
+          ctx.fillRect((i * 73) % W, (i * 41) % H, 2, 2);
+        }
+
+        const padL = 45, padR = 55;
+        const trackW = W - padL - padR;
+        const stepX = trackW / GOAL;
+
+        // Finish line checkerboard
+        for (let r = 0; r < 15; r++) {
+          ctx.fillStyle = r % 2 === 0 ? '#ffffff' : '#0f172a';
+          ctx.fillRect(W - padR, r * 22, 16, 22);
+          ctx.fillStyle = r % 2 === 1 ? '#ffffff' : '#0f172a';
+          ctx.fillRect(W - padR + 16, r * 22, 16, 22);
+        }
+
+        // 3 Parallel Lanes
+        for (let p = 0; p < 3; p++) {
+          const ly = 58 + p * 102;
+          // Lane bar
+          ctx.fillStyle = 'rgba(255,255,255,0.06)';
+          ctx.fillRect(padL, ly - 32, trackW, 64);
+          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(padL, ly - 32, trackW, 64);
+
+          // Step ticks & special pads
+          for (let s = 0; s <= GOAL; s++) {
+            const x = padL + s * stepX;
+            if (s % 5 === 0) {
+              ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+              ctx.beginPath(); ctx.moveTo(x, ly - 32); ctx.lineTo(x, ly + 32); ctx.stroke();
+              if (p === 2) {
+                ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText(String(s), x, ly + 46);
+              }
+            }
+            if (BOOSTS.has(s)) {
+              ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.fillText('⚡', x, ly - 18);
+            } else if (TRAPS.has(s)) {
+              ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.fillText('💥', x, ly - 18);
+            } else if (BONUS.has(s)) {
+              ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.fillText('🎲', x, ly - 18);
+            }
+          }
+
+          // Progress trail
+          const rx = padL + Math.min(GOAL, pos[p]) * stepX;
+          ctx.fillStyle = COLORS[p] + '44';
+          ctx.fillRect(padL, ly + 2, rx - padL, 12);
+
+          // Sleek Rocket Ship
+          ctx.save();
+          ctx.translate(rx, ly + 8);
+          ctx.shadowColor = COLORS[p]; ctx.shadowBlur = 14;
+          // Exhaust flame
+          ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(-10, -6); ctx.lineTo(-10, 6); ctx.closePath();
+          ctx.fillStyle = '#fb923c'; ctx.fill();
+          // Rocket body
+          ctx.beginPath(); ctx.ellipse(0, 0, 18, 9, 0, 0, Math.PI * 2);
+          ctx.fillStyle = COLORS[p]; ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+          // Cockpit window
+          ctx.beginPath(); ctx.arc(6, 0, 4, 0, Math.PI * 2);
+          ctx.fillStyle = '#e0f2fe'; ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function updateUI() {
+        for (let i = 0; i < 3; i++) {
+          document.getElementById(`r3Pos${i}`).textContent = `${pos[i]}/${GOAL}`;
+          const active = turn === i;
+          const border = i === 0 ? 'border-rose-400 bg-rose-500/25' : i === 1 ? 'border-sky-400 bg-sky-500/25' : 'border-amber-400 bg-amber-500/25';
+          const idle = i === 0 ? 'border-slate-700 bg-rose-500/10' : i === 1 ? 'border-slate-700 bg-sky-500/10' : 'border-slate-700 bg-amber-500/10';
+          document.getElementById(`r3Card${i}`).className = `px-3 py-2 rounded-xl border-2 transition ${active ? border : idle}`;
+        }
+        const can = !busy && !gameOver && (App.mode !== 'bot' || turn === 0);
+        document.getElementById('race3RollBtn').disabled = !can;
+        const cls = turn === 0 ? 'text-rose-300' : turn === 1 ? 'text-sky-300' : 'text-amber-300';
+        setTurnBadge(`الدور: ${NAMES[turn]}`, cls);
+      }
+
+      function handleRoll(forcedVal = null, isRemote = false) {
+        if (busy || gameOver) return;
+        if (!isRemote && App.mode === 'bot' && turn !== 0) return;
+        const val = forcedVal ?? (1 + Math.floor(Math.random() * 6));
+        if (!isRemote && isOnlineConnected()) sendNet({ type: 'race3Roll', val });
+        busy = true;
+        SFX.dice();
+        const diceEl = document.getElementById('race3Dice');
+        diceEl.classList.remove('dice-rolling'); void diceEl.offsetWidth; diceEl.classList.add('dice-rolling');
+        diceEl.textContent = DICE_FACE[val];
+
+        const cur = turn;
+        pos[cur] = Math.min(GOAL, pos[cur] + val);
+        let msg = `${NAMES[cur]} حصل على ${val} وتقدم إلى ${pos[cur]}!`;
+        let extra = false;
+        draw();
+
+        setTimeout(() => {
+          if (BOOSTS.has(pos[cur])) {
+            pos[cur] = Math.min(GOAL, pos[cur] + 3);
+            SFX.ladder();
+            msg = `⚡ بوست سرعة! ${NAMES[cur]} انطلق +3 إلى ${pos[cur]}!`;
+          } else if (TRAPS.has(pos[cur])) {
+            pos[cur] = Math.max(0, pos[cur] - 2);
+            SFX.snake();
+            msg = `💥 فخ! ${NAMES[cur]} تراجع -2 إلى ${pos[cur]}.`;
+          } else if (BONUS.has(pos[cur])) {
+            extra = true;
+            SFX.basra();
+            msg = `🎲 رمية إضافية مجانية لـ ${NAMES[cur]}!`;
+          }
+          document.getElementById('race3Msg').textContent = msg;
+          draw();
+          if (pos[cur] >= GOAL) {
+            gameOver = true; SFX.win();
+            showModal('🚀', 'انتهى السباق!', `فاز ${NAMES[cur]} بالمركز الأول!`, 'سباق جديد', () => restartCurrentGame(true));
+          } else if (!extra) {
+            turn = (turn + 1) % 3;
+          }
+          busy = false;
+          updateUI();
+          if (!gameOver && App.mode === 'bot' && turn !== 0) {
+            setTimeout(() => handleRoll(), 520);
+          }
+        }, 380);
+      }
+
+      document.getElementById('race3RollBtn').addEventListener('click', () => handleRoll());
+      return { init, handleRoll };
+    })();
+
+    // Initialize UI
+    updateConnUI();
+  </script>
+</body>
+</html>
